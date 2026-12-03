@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EDITION_MIN_PAGES } from "./game/data";
 import { dailyStatus, eventGiftReady, nextGoal, questsClaimable, todayKey, weeklyClaimable } from "./game/engine";
 import { storyUnread } from "./game/story";
@@ -20,11 +20,12 @@ import Settings from "./ui/Settings";
 import Story from "./ui/Story";
 import Shop from "./ui/Shop";
 import { promptInstall } from "./game/install";
+import BottomNav from "./ui/BottomNav";
 import { useGame, useInstall } from "./ui/hooks";
 
-type Tab = "shop" | "library" | "codes" | "quests" | "story" | "edition" | "festival" | "guide" | "settings";
+export type Tab = "shop" | "library" | "codes" | "quests" | "story" | "edition" | "festival" | "guide" | "settings";
 
-const TABS: { id: Tab; label: string; icon: IconName }[] = [
+export const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: "shop", label: "Shop", icon: "cart" },
   { id: "library", label: "Library", icon: "shelf" },
   { id: "codes", label: "Codes", icon: "ticket" },
@@ -39,6 +40,12 @@ export default function App() {
   const { s, d, now, rush, ev } = snap;
   const [tab, setTab] = useState<Tab>("shop");
   const install = useInstall();
+  const panelRef = useRef<HTMLElement>(null);
+  const go = (t: Tab) => {
+    setTab(t);
+    // on a phone the menu sits below the tome, so bring it into view
+    if (window.matchMedia("(max-width: 700px)").matches) requestAnimationFrame(() => panelRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }));
+  };
 
   useEffect(() => {
     let last = Date.now();
@@ -86,7 +93,7 @@ export default function App() {
       <header className="top">
         <h1 className="brand">
           <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden><rect x="3" y="3" width="26" height="26" rx="4" fill="#4a1224" stroke="#d9ae5a" strokeWidth="2" /><polygon points="16,7 18,13 24,13 19,17 21,23 16,19 11,23 13,17 8,13 14,13" fill="#d9ae5a" /></svg>
-          Booking It
+          <span className="brand-text">Booking It</span>
         </h1>
         <div className="wallet" aria-label="Your currencies">
           <span className="chip pages" title="Pages"><Icon name="page" size={18} /> <b>{fmt(s.pages)}</b></span>
@@ -129,12 +136,12 @@ export default function App() {
             {mults.every((m) => !m.on) && <li className="none">No bonuses yet. Collect books to earn some.</li>}
           </ul>
 
-          <ComingUp snap={snap} onOpen={setTab} />
+          <ComingUp snap={snap} onOpen={go} />
           {snap.mood.playing && <div className="nowplaying" aria-label={`Ambient sound: ${snap.mood.name}`}><span className="eq" aria-hidden><i /><i /><i /></span>{snap.mood.name}</div>}
           {boostLeft > 0 && <div className="boost-pill"><Icon name="bolt" size={16} /> Boost 2x · {fmtTime(boostLeft)}</div>}
         </section>
 
-        <section className="panel" aria-label="Game menu">
+        <section className="panel" aria-label="Game menu" ref={panelRef}>
           <nav className="tabs" aria-label="Sections">
             {TABS.map((t) => (
               <button key={t.id} className={tab === t.id ? "on" : ""} aria-current={tab === t.id ? "page" : undefined} onClick={() => setTab(t.id)}>
@@ -157,6 +164,8 @@ export default function App() {
           </div>
         </section>
       </main>
+
+      <BottomNav tab={tab} onGo={go} badges={badges} snap={snap} />
 
       <Toasts snap={snap} />
       <RevealModal snap={snap} />
