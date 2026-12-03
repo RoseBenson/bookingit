@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
-import { game } from "../game/store";
 import { fmt } from "../game/format";
+import { game } from "../game/store";
 
 interface Floater { id: number; x: number; y: number; text: string }
 
-/** The big clickable book with its worm mascot. */
+/** The big clickable tome: dark leather, gold sigil, a bookmark ribbon. */
 export default function BookButton({ perClick }: { perClick: number }) {
   const [floaters, setFloaters] = useState<Floater[]>([]);
   const id = useRef(1);
@@ -22,34 +22,50 @@ export default function BookButton({ perClick }: { perClick: number }) {
     window.setTimeout(() => setFloaters((l) => l.filter((o) => o.id !== f.id)), 900);
   };
 
+  const star = Array.from({ length: 16 }, (_, i) => {
+    const a = (i * Math.PI) / 8 - Math.PI / 2, r = i % 2 ? 15 : 34;
+    return `${(162 + Math.cos(a) * r).toFixed(1)},${(150 + Math.sin(a) * r).toFixed(1)}`;
+  }).join(" ");
+
   return (
     <div className="book-stage" ref={box}>
       <button className="big-book" onClick={onClick} aria-label={`Read a page. Earns ${fmt(perClick)} pages`}>
-        <svg viewBox="0 0 300 280" width="100%" aria-hidden>
-          <ellipse cx="150" cy="262" rx="112" ry="13" fill="#2b2a4c" opacity="0.18" />
-          {/* worm */}
-          <g className="worm">
-            <path d="M214 128c24-4 46-24 42-52-3-20-24-30-40-18" fill="none" stroke="#2b2a4c" strokeWidth="30" strokeLinecap="round" />
-            <path d="M214 128c24-4 46-24 42-52-3-20-24-30-40-18" fill="none" stroke="#6fdc6f" strokeWidth="22" strokeLinecap="round" />
-            <circle cx="214" cy="58" r="26" fill="#6fdc6f" stroke="#2b2a4c" strokeWidth="6" />
-            <circle cx="206" cy="54" r="7" fill="#fff" stroke="#2b2a4c" strokeWidth="3" />
-            <circle cx="224" cy="54" r="7" fill="#fff" stroke="#2b2a4c" strokeWidth="3" />
-            <circle cx="208" cy="55" r="3" fill="#2b2a4c" />
-            <circle cx="226" cy="55" r="3" fill="#2b2a4c" />
-            <path d="M205 70q10 9 20 0" fill="none" stroke="#2b2a4c" strokeWidth="4" strokeLinecap="round" />
-            <path d="M200 36q-5-14 4-20M222 34q4-14 14-16" fill="none" stroke="#2b2a4c" strokeWidth="4" strokeLinecap="round" />
-          </g>
-          {/* closed hardback: page edges, cover, spine, title plate, ribbon */}
-          <rect x="64" y="226" width="196" height="30" rx="6" fill="#fff4dc" stroke="#2b2a4c" strokeWidth="7" />
-          <path d="M84 236h160M84 246h160" stroke="#d9cfb4" strokeWidth="4" strokeLinecap="round" />
-          <path d="M214 250v26l11-9 11 9v-26" fill="#ff5d8f" stroke="#2b2a4c" strokeWidth="6" strokeLinejoin="round" />
-          <rect x="38" y="84" width="216" height="168" rx="14" fill="#2ec4b6" stroke="#2b2a4c" strokeWidth="7" />
-          <path d="M38 98a14 14 0 0 1 14-14h26v168H52a14 14 0 0 1-14-14z" fill="#1f9d92" stroke="#2b2a4c" strokeWidth="7" strokeLinejoin="round" />
-          <path d="M50 110h18M50 126h18M50 210h18M50 226h18" stroke="#ffd166" strokeWidth="6" strokeLinecap="round" />
-          <rect x="98" y="108" width="132" height="84" rx="10" fill="#fff4dc" stroke="#2b2a4c" strokeWidth="5" />
-          <path d="M116 130h96M116 148h70" stroke="#ffd166" strokeWidth="9" strokeLinecap="round" />
-          <path transform="translate(190 152) scale(1.25)" d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z" fill="#ff9f1c" stroke="#2b2a4c" strokeWidth="2.4" strokeLinejoin="round" />
-          <path d="M104 214h120" stroke="#1f9d92" strokeWidth="6" strokeLinecap="round" opacity="0.55" />
+        <svg viewBox="0 0 300 300" width="100%" aria-hidden>
+          <defs>
+            <linearGradient id="leather" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#6d1a30" />
+              <stop offset="1" stopColor="#3a0c1b" />
+            </linearGradient>
+            <linearGradient id="spine" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#2b0812" />
+              <stop offset="1" stopColor="#4a1224" />
+            </linearGradient>
+          </defs>
+          <ellipse cx="150" cy="284" rx="118" ry="11" fill="#000" opacity="0.45" />
+          {/* page block */}
+          <rect x="62" y="248" width="196" height="26" rx="4" fill="#efe3c4" stroke="#07040c" strokeWidth="6" />
+          <path d="M80 256h160M80 265h160" stroke="#c9b98f" strokeWidth="3" strokeLinecap="round" />
+          {/* ribbon */}
+          <path d="M214 252v36l11-9 11 9v-36" fill="#b3263e" stroke="#07040c" strokeWidth="5" strokeLinejoin="round" />
+          {/* cover */}
+          <rect x="40" y="40" width="216" height="216" rx="9" fill="url(#leather)" stroke="#07040c" strokeWidth="7" />
+          <path d="M40 49a9 9 0 0 1 9-9h30v216H49a9 9 0 0 1-9-9z" fill="url(#spine)" stroke="#07040c" strokeWidth="7" strokeLinejoin="round" />
+          <path d="M52 66h16M52 80h16M52 216h16M52 230h16" stroke="#d9ae5a" strokeWidth="4" strokeLinecap="round" />
+          {/* foil frame */}
+          <rect x="94" y="60" width="140" height="176" rx="3" fill="none" stroke="#d9ae5a" strokeWidth="3.5" />
+          <rect x="102" y="68" width="124" height="160" rx="2" fill="none" stroke="#d9ae5a" strokeWidth="1.5" opacity="0.8" />
+          {/* sigil */}
+          <circle cx="162" cy="150" r="46" fill="none" stroke="#d9ae5a" strokeWidth="3" />
+          <circle cx="162" cy="150" r="38" fill="none" stroke="#d9ae5a" strokeWidth="1.2" opacity="0.8" />
+          <polygon points={star} fill="#d9ae5a" />
+          <circle cx="162" cy="150" r="6" fill="#3a0c1b" stroke="#d9ae5a" strokeWidth="2" />
+          {[[110, 76], [218, 76], [110, 220], [218, 220]].map(([x, y]) => (
+            <path key={x + "-" + y} d={`M${x} ${y - 6}l6 6-6 6-6-6z`} fill="#d9ae5a" />
+          ))}
+          <path d="M122 206h80" stroke="#d9ae5a" strokeWidth="2" strokeLinecap="round" opacity="0.9" />
+          {/* clasp */}
+          <rect x="246" y="130" width="18" height="46" rx="3" fill="#d9ae5a" stroke="#07040c" strokeWidth="5" />
+          <circle cx="255" cy="153" r="3.5" fill="#3a0c1b" />
         </svg>
       </button>
       {floaters.map((f) => (

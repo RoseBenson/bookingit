@@ -23,7 +23,7 @@ export default function Edition({ snap }: { snap: Snapshot }) {
       <div className="card">
         <div className="title">Publish a New Edition</div>
         <p className="sub">
-          Start your library over with a permanent bonus. You lose your pages, helpers and upgrades. You keep your books, gems, codes and achievements.
+          Start your library over with a permanent bonus. You lose your pages, staff and upgrades. You keep your books, gems, codes and achievements.
         </p>
         {gain >= 1 ? (
           <>

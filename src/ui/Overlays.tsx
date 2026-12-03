@@ -14,7 +14,7 @@ export function Toasts({ snap }: { snap: Snapshot }) {
   );
 }
 
-function Modal({ children, onClose, label }: { children: React.ReactNode; onClose: () => void; label: string }) {
+function Modal({ children, onClose, label, cta = "Continue" }: { children: React.ReactNode; onClose: () => void; label: string; cta?: string }) {
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     ref.current?.focus();
@@ -26,7 +26,7 @@ function Modal({ children, onClose, label }: { children: React.ReactNode; onClos
     <div className="modal" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="modal-card" role="dialog" aria-modal="true" aria-label={label}>
         {children}
-        <button ref={ref} className="cta big" onClick={onClose}>Nice!</button>
+        <button ref={ref} className="cta big" onClick={onClose}>{cta}</button>
       </div>
     </div>
   );
@@ -39,7 +39,7 @@ export function RevealModal({ snap }: { snap: Snapshot }) {
   const rar = RARITIES[book.rarity];
   const close = () => game.dismissReveal();
   return (
-    <Modal onClose={close} label="You opened a crate">
+    <Modal onClose={close} label="You opened a crate" cta="Add to collection">
       <p className="reveal-rarity" style={{ color: rar.color }}>{rar.label}</p>
       <div className="reveal-book"><BookCover book={book} width={150} /></div>
       <h2 className="reveal-title">{book.title}</h2>
@@ -53,9 +53,9 @@ export function WelcomeModal({ snap }: { snap: Snapshot }) {
   const w = snap.welcome;
   if (!w) return null;
   return (
-    <Modal onClose={() => game.dismissWelcome()} label="Welcome back">
+    <Modal onClose={() => game.dismissWelcome()} label="Welcome back" cta="Back to work">
       <h2 className="reveal-title">Welcome back!</h2>
-      <p className="sub">You were away for {fmtAway(w.seconds)}. Your library kept reading and earned</p>
+      <p className="sub">You were away for {fmtAway(w.seconds)}. Your staff kept reading and earned</p>
       <p className="big-stat center">{fmt(w.pages)} pages</p>
     </Modal>
   );

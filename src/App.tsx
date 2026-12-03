@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
 import { EDITION_MIN_PAGES } from "./game/data";
-import { dailyStatus, todayKey } from "./game/engine";
+import { dailyStatus, eventGiftReady, nextGoal, todayKey } from "./game/engine";
 import { fmt, fmtTime } from "./game/format";
 import { game } from "./game/store";
 import BookButton from "./ui/BookButton";
 import Codes from "./ui/Codes";
 import Edition from "./ui/Edition";
+import EventBanner from "./ui/EventBanner";
+import EventPanel from "./ui/EventPanel";
+import Guide from "./ui/Guide";
 import { Icon, type IconName } from "./ui/Icon";
+import Intro from "./ui/Intro";
 import Library from "./ui/Library";
 import { RevealModal, Toasts, WelcomeModal } from "./ui/Overlays";
 import Quests from "./ui/Quests";
@@ -14,7 +18,7 @@ import Settings from "./ui/Settings";
 import Shop from "./ui/Shop";
 import { useGame } from "./ui/hooks";
 
-type Tab = "shop" | "library" | "codes" | "quests" | "edition" | "settings";
+type Tab = "shop" | "library" | "codes" | "quests" | "edition" | "festival" | "guide" | "settings";
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: "shop", label: "Shop", icon: "cart" },
@@ -22,12 +26,12 @@ const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: "codes", label: "Codes", icon: "ticket" },
   { id: "quests", label: "Quests", icon: "trophy" },
   { id: "edition", label: "Edition", icon: "crown" },
-  { id: "settings", label: "Settings", icon: "gear" },
+  { id: "festival", label: "Festival", icon: "calendar" },
 ];
 
 export default function App() {
   const snap = useGame();
-  const { s, d, now } = snap;
+  const { s, d, now, rush, ev } = snap;
   const [tab, setTab] = useState<Tab>("shop");
 
   useEffect(() => {
@@ -47,42 +51,79 @@ export default function App() {
   }, []);
 
   const boostLeft = Math.max(0, (s.boostUntil - now) / 1000);
+  const goal = nextGoal(s);
   const badges: Partial<Record<Tab, number>> = {
     quests: dailyStatus(s, todayKey()).canClaim ? 1 : 0,
     edition: s.runPages >= EDITION_MIN_PAGES ? 1 : 0,
+    festival: ev && eventGiftReady(s, todayKey(), now) ? 1 : 0,
   };
+  const mults: { label: string; on: boolean }[] = [
+    { label: `Books +${(d.bookBonus * 100).toFixed(d.bookBonus * 100 < 10 ? 1 : 0)}%`, on: d.bookBonus > 0 },
+    { label: `Editions x${(d.editionMult).toFixed(1)}`, on: s.editions > 0 },
+    { label: `Upgrades x${fmt(d.globalMult)}`, on: d.globalMult > 1 },
+    { label: `Festival x${fmt(d.eventMult)}`, on: d.eventMult > 1 },
+    { label: "Rush x2", on: d.rushMult > 1 },
+    { label: "Boost x2", on: d.boostMult > 1 },
+  ];
 
   return (
     <div className="app">
       <header className="top">
         <h1 className="brand">
-          <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden><rect x="10" y="12" width="44" height="40" rx="6" fill="#2ec4b6" stroke="#fff4dc" strokeWidth="4" /><rect x="17" y="22" width="24" height="5" rx="2.5" fill="#ffd166" /><rect x="17" y="31" width="17" height="5" rx="2.5" fill="#ffd166" /><circle cx="47" cy="46" r="7" fill="#6fdc6f" stroke="#2b2a4c" strokeWidth="3" /></svg>
-          Bookworm Tycoon
+          <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden><rect x="3" y="3" width="26" height="26" rx="4" fill="#4a1224" stroke="#d9ae5a" strokeWidth="2" /><polygon points="16,7 18,13 24,13 19,17 21,23 16,19 11,23 13,17 8,13 14,13" fill="#d9ae5a" /></svg>
+          Booking It
         </h1>
         <div className="wallet" aria-label="Your currencies">
           <span className="chip pages" title="Pages"><Icon name="page" size={18} /> <b>{fmt(s.pages)}</b></span>
           <span className="chip gems" title="Gems"><Icon name="gem" size={18} /> <b>{fmt(s.gems)}</b></span>
           {s.editions > 0 && <span className="chip ed" title="Editions"><Icon name="crown" size={18} /> <b>{s.editions}</b></span>}
         </div>
+        <div className="top-actions">
+          <button className={"icon-btn" + (tab === "guide" ? " on" : "")} onClick={() => setTab(tab === "guide" ? "shop" : "guide")} aria-label="How to play" title="How to play"><Icon name="help" size={22} /></button>
+          <button className={"icon-btn" + (tab === "settings" ? " on" : "")} onClick={() => setTab(tab === "settings" ? "shop" : "settings")} aria-label="Settings" title="Settings"><Icon name="gear" size={22} /></button>
+        </div>
       </header>
+
+      <EventBanner snap={snap} onOpen={() => setTab("festival")} />
 
       <main className="layout">
         <section className="stage" aria-label="Read pages">
+          <div className="goal" aria-live="polite">
+            <span className="goal-label"><Icon name="quill" size={14} /> Your next step</span>
+            <p className="goal-text">{goal.text}</p>
+            {goal.target !== undefined && (
+              <div className="bar slim" role="progressbar" aria-valuenow={Math.min(goal.value ?? 0, goal.target)} aria-valuemin={0} aria-valuemax={goal.target}>
+                <div style={{ width: Math.min(100, ((goal.value ?? 0) / goal.target) * 100) + "%" }} />
+              </div>
+            )}
+          </div>
+
           <BookButton perClick={d.click} />
-          <p className="tap-hint">Tap the book to read</p>
+          <p className="tap-hint">Tap the tome to read</p>
+
           <div className="stats">
             <div><span className="k">Per second</span><span className="v">{fmt(d.cps)}</span></div>
-            <div><span className="k">Per click</span><span className="v">{fmt(d.click)}</span></div>
-            <div><span className="k">Bonus</span><span className="v">x{fmt(d.editionMult * (1 + d.bookBonus))}</span></div>
+            <div><span className="k">Per read</span><span className="v">{fmt(d.click)}</span></div>
+            <div><span className="k">Total bonus</span><span className="v">x{fmt(d.allMult)}</span></div>
           </div>
-          {boostLeft > 0 && <div className="boost-pill"><Icon name="bolt" size={16} /> 2x pages {fmtTime(boostLeft)}</div>}
+
+          <ul className="mults" aria-label="What is boosting your pages">
+            {mults.filter((m) => m.on).map((m) => <li key={m.label}>{m.label}</li>)}
+            {mults.every((m) => !m.on) && <li className="none">No bonuses yet. Collect books to earn some.</li>}
+          </ul>
+
+          <div className={"rush" + (rush.active ? " on" : "")}>
+            <Icon name="clock" size={16} />
+            {rush.active ? <span><b>Reading Rush!</b> 2x pages · {fmtTime(rush.seconds)} left</span> : <span>Next Reading Rush in {fmtTime(rush.seconds)}</span>}
+          </div>
+          {boostLeft > 0 && <div className="boost-pill"><Icon name="bolt" size={16} /> Boost 2x · {fmtTime(boostLeft)}</div>}
         </section>
 
         <section className="panel" aria-label="Game menu">
           <nav className="tabs" aria-label="Sections">
             {TABS.map((t) => (
               <button key={t.id} className={tab === t.id ? "on" : ""} aria-current={tab === t.id ? "page" : undefined} onClick={() => setTab(t.id)}>
-                <Icon name={t.icon} size={20} />
+                <Icon name={t.icon} size={19} />
                 <span>{t.label}</span>
                 {!!badges[t.id] && <i className="num-badge" aria-label="Ready">{badges[t.id]}</i>}
               </button>
@@ -94,6 +135,8 @@ export default function App() {
             {tab === "codes" && <Codes snap={snap} />}
             {tab === "quests" && <Quests snap={snap} />}
             {tab === "edition" && <Edition snap={snap} />}
+            {tab === "festival" && <EventPanel snap={snap} />}
+            {tab === "guide" && <Guide />}
             {tab === "settings" && <Settings snap={snap} />}
           </div>
         </section>
@@ -102,6 +145,7 @@ export default function App() {
       <Toasts snap={snap} />
       <RevealModal snap={snap} />
       <WelcomeModal snap={snap} />
+      <Intro open={snap.intro} />
     </div>
   );
 }

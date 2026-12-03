@@ -42,7 +42,7 @@ export default function Settings({ snap }: { snap: Snapshot }) {
         )}
       </div>
 
-      <p className="hint">Bookworm Tycoon is a free fan-made idle game. Not affiliated with Roblox.</p>
+      <p className="hint">Booking It is a free fan-made idle game. Not affiliated with Roblox.</p>
     </div>
   );
 }

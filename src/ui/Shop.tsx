@@ -21,7 +21,7 @@ export default function Shop({ snap }: { snap: Snapshot }) {
   return (
     <div className="panel-body">
       <div className="row between">
-        <h2 className="h">Helpers</h2>
+        <h2 className="h">Staff</h2>
         <div className="seg" role="group" aria-label="Buy amount">
           {([1, 10, "max"] as Qty[]).map((q) => (
             <button key={String(q)} className={qty === q ? "on" : ""} aria-pressed={qty === q} onClick={() => setQty(q)}>{q === "max" ? "Max" : `x${q}`}</button>
@@ -38,7 +38,7 @@ export default function Shop({ snap }: { snap: Snapshot }) {
           const next = MILESTONES.find((m) => m > s.gens[i]);
           return (
             <li key={g.id} className={"item" + (can ? " can" : "")}>
-              <span className="badge" style={{ background: `hsl(${(i * 47) % 360} 70% 62%)` }}>{g.name[0]}</span>
+              <span className="badge">{g.name[0]}</span>
               <div className="grow">
                 <div className="title">{g.name} <span className="owned">x{s.gens[i]}</span></div>
                 <div className="sub">{g.blurb}</div>

@@ -1,4 +1,5 @@
 import { BOOKS, BOOST_GEM_COST, CRATES, GILDED_GEM_COST, RARITIES, RARITY_ORDER, plainCrateCost } from "../game/data";
+import { EVENTS } from "../game/events";
 import { fmt, fmtTime } from "../game/format";
 import { game, type Snapshot } from "../game/store";
 import BookCover from "./BookCover";
@@ -78,6 +79,28 @@ export default function Library({ snap }: { snap: Snapshot }) {
           </section>
         );
       })}
+
+      <h2 className="h">Festival books</h2>
+      <p className="hint">Limited editions you can only buy while their festival runs. They keep their bonus forever.</p>
+      {EVENTS.map((e) => (
+        <section key={e.id} className="shelf">
+          <div className="row between">
+            <h3 className="rar" style={{ color: e.color }}>{e.name}</h3>
+            <span className="sub">{e.books.filter((b) => s.books[b.id]).length}/{e.books.length}</span>
+          </div>
+          <div className="books">
+            {e.books.map((b) => {
+              const n = s.books[b.id] ?? 0;
+              return (
+                <figure key={b.id} className="book" title={n ? `${b.title}: ${b.blurb}` : "Only available during the festival"}>
+                  <BookCover book={b} owned={n > 0} width={74} />
+                  <figcaption>{n > 0 ? b.title : "???"}</figcaption>
+                </figure>
+              );
+            })}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }
