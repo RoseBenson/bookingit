@@ -22,12 +22,20 @@ The game follows your own clock and calendar, so it feels alive without a server
 
 Preview a festival or the Rush with a link: add `?event=spooky` (or `winter`, `love`, `spring`, `summer`, `school`, `cozy`) and/or `?rush=1` to the address.
 
+## Sound moods
+
+Ambient sound is generated live in the browser with the Web Audio API, so there are no audio files. It is off until you turn it on (the music button in the header, or the option on the welcome screen). Eleven moods crossfade into each other:
+
+- **By the hour (Auto):** First Light, Reading Room, By the Fire, Midnight Stacks.
+- **By festival (Auto):** each of the seven festivals has its own sound, such as icy bells for Winter, creaks and whispers for Spooky Season, and rain for Cozy Month.
+- **Your pick:** choose any mood, and the volume, in Settings. The Reading Rush adds a gentle pulse, and sound pauses when the tab is hidden.
+
 ## Develop
 
 ```
 npm install
 npm run dev      # start the game locally
-npm test         # run the game-rules tests (47)
+npm test         # run the game-rules tests (51)
 npm run build    # type-check and build for production
 ```
 
@@ -39,4 +47,4 @@ The rules are plain functions with no interface code in `src/game/engine.ts`, an
 
 ## Notes
 
-Fonts are bundled, so the game makes no requests to third parties. Sound effects are generated in the browser. Booking It is a free fan-made game and is not affiliated with Roblox.
+Fonts are bundled, so the game makes no requests to third parties. Sound effects and ambient sound are generated in the browser. Booking It is a free fan-made game and is not affiliated with Roblox.
