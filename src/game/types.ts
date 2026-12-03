@@ -19,6 +19,7 @@ export interface Save {
   lastSeen: number; // epoch ms
   event: { key: string; tokens: number; gift: string; clickAcc: number; timeAcc: number }; // current festival progress
   weekly: { key: string; progress: number; claimed: boolean[] }; // this week's library event
+  ambient: { on: boolean; volume: number; mood: string }; // ambient sound settings
   sound: boolean;
   created: number;
 }

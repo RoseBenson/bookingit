@@ -6,6 +6,7 @@ import {
   EVENTS, EVENT_BOOKS, EVENT_BOOST_TOKENS, EVENT_GIFT_TOKENS, EVENT_SET_BONUS, TOKEN_EVERY_SECONDS, TOKEN_PER_CLICKS, WEEKLY_REWARDS, currentEvent, eventByCode, rushStatus, weekKey,
   weeklyEvent, type WeeklyMetric,
 } from "./events";
+import { DEFAULT_AMBIENT, MOOD_IDS } from "./moods";
 import type { Derived, Reward, Save } from "./types";
 
 export const OFFLINE_CAP_SECONDS = 2 * 60 * 60;
@@ -18,6 +19,7 @@ export function newSave(now = Date.now()): Save {
     boostUntil: 0, daily: { last: "", streak: 0 }, lastSeen: now, sound: true, created: now,
     event: { key: "", tokens: 0, gift: "", clickAcc: 0, timeAcc: 0 },
     weekly: { key: "", progress: 0, claimed: [false, false, false] },
+    ambient: { ...DEFAULT_AMBIENT },
   };
 }
 
@@ -43,6 +45,11 @@ export function parseSave(raw: string | null, now = Date.now()): Save {
       boostUntil: num(o.boostUntil), lastSeen: num(o.lastSeen, now),
       daily: { last: typeof o.daily?.last === "string" ? o.daily.last : "", streak: Math.floor(num(o.daily?.streak)) },
       sound: o.sound !== false, created: num(o.created, now),
+      ambient: {
+        on: o.ambient?.on === true,
+        volume: typeof o.ambient?.volume === "number" && isFinite(o.ambient.volume) ? Math.min(1, Math.max(0, o.ambient.volume)) : DEFAULT_AMBIENT.volume,
+        mood: o.ambient?.mood === "auto" || MOOD_IDS.includes(o.ambient?.mood as never) ? (o.ambient!.mood as string) : "auto",
+      },
       weekly: {
         key: typeof o.weekly?.key === "string" ? o.weekly.key : "", progress: num(o.weekly?.progress),
         claimed: [0, 1, 2].map((i) => o.weekly?.claimed?.[i] === true),

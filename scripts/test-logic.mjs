@@ -10,7 +10,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dir = mkdtempSync(join(tmpdir(), "bookworm-"));
 const out = join(dir, "game.mjs");
 await build({
-  stdin: { contents: `export * from "./src/game/engine"; export * from "./src/game/data"; export * from "./src/game/events";`, resolveDir: root, loader: "ts" },
+  stdin: { contents: `export * from "./src/game/engine"; export * from "./src/game/data"; export * from "./src/game/events"; export * from "./src/game/moods";`, resolveDir: root, loader: "ts" },
   bundle: true, format: "esm", platform: "node", outfile: out, logLevel: "error",
 });
 const g = await import(pathToFileURL(out).href);
@@ -480,6 +480,43 @@ test("the new codes work", () => {
   assert.equal(g.redeem({ ...g.newSave(0), gens: [0, 100, 0, 0, 0, 0, 0, 0] }, "INKWELL", NOW).ok, true);
   assert.equal(g.redeem(g.newSave(0), "plottwist", NOW).save.boostUntil, NOW + 20 * 60000);
   assert.equal(g.redeem(g.newSave(0), "bookish", NOW).save.gems, 15);
+});
+
+// ---------- sound moods ----------
+console.log("sound moods");
+test("the hour of the day picks the mood", () => {
+  const expect = { 0: "midnight", 4: "midnight", 5: "dawn", 10: "dawn", 11: "daylight", 16: "daylight", 17: "hearth", 20: "hearth", 21: "midnight", 23: "midnight" };
+  for (const [h, id] of Object.entries(expect)) assert.equal(g.timeMood(+h), id, "hour " + h);
+});
+test("auto mode follows a festival, otherwise the clock", () => {
+  assert.equal(g.autoMood(D(2026, 12, 3, 14), "winter"), "winter"); // a festival wins over the hour
+  assert.equal(g.autoMood(D(2026, 12, 3, 14), null), "daylight");
+  assert.equal(g.autoMood(D(2026, 12, 3, 23), null), "midnight");
+  assert.equal(g.autoMood(D(2026, 12, 3, 14), "not-a-festival"), "daylight");
+});
+test("every festival has its own mood, and the mood data is sane", () => {
+  for (const e of g.EVENTS) assert.ok(g.MOODS.some((m) => m.id === e.id), "no mood for " + e.id);
+  assert.equal(new Set(g.MOOD_IDS).size, g.MOODS.length);
+  for (const m of g.MOODS) {
+    assert.ok(m.root >= 36 && m.root <= 62, m.id + " root");
+    assert.ok(m.scale.length >= 5 && m.scale.every((n, i) => n >= 0 && n <= 12 && (i === 0 || n > m.scale[i - 1])), m.id + " scale");
+    assert.ok(m.chord.length >= 3 && m.chord.every((n) => n >= 0 && n <= 24), m.id + " chord");
+    assert.ok(m.hush >= 0 && m.hush <= 1 && m.warmth >= 300 && m.warmth <= 4000, m.id + " tone");
+    for (const r of Object.values(m.events)) assert.ok(r >= 0 && r <= 60, m.id + " event rate");
+    for (const b of Object.values(m.beds)) assert.ok(b >= 0 && b <= 1, m.id + " bed level");
+    assert.ok(Object.keys(m.events).length > 0 || Object.keys(m.beds).length > 0, m.id + " has something to hear");
+  }
+  assert.equal(g.moodById("nope").id, "daylight"); // unknown ids fall back safely
+});
+test("ambient settings default to off, survive saving, and bad values are repaired", () => {
+  const s = g.newSave(0);
+  assert.deepEqual(s.ambient, { on: false, volume: 0.5, mood: "auto" });
+  const saved = { ...s, ambient: { on: true, volume: 0.8, mood: "spooky" } };
+  assert.deepEqual(g.parseSave(JSON.stringify(saved), 0).ambient, saved.ambient);
+  const bad = g.parseSave(JSON.stringify({ ambient: { on: "yes", volume: 9, mood: "disco" } }), 0).ambient;
+  assert.deepEqual(bad, { on: false, volume: 1, mood: "auto" });
+  assert.equal(g.parseSave(JSON.stringify({ ambient: { volume: -3 } }), 0).ambient.volume, 0);
+  assert.equal(g.parseSave("{}", 0).ambient.mood, "auto"); // saves from before this feature
 });
 
 console.log(`\n${passed} tests passed${process.exitCode ? ", some FAILED" : ""}`);

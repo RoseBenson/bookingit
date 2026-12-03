@@ -1,6 +1,8 @@
 import { BOOKS, type Ach } from "./data";
+import { ambient } from "./ambient";
 import * as E from "./engine";
 import { EVENTS, WEEKLY_REWARDS, currentEvent, live, nextEvent, rushStatus, weekEnd, weeklyEvent, type ActiveEvent, type GameEvent, type WeeklyDef } from "./events";
+import { autoMood, moodById, type MoodId } from "./moods";
 import { play } from "./sfx";
 import type { Derived, Save } from "./types";
 
@@ -21,6 +23,7 @@ export interface Snapshot {
   next: { def: GameEvent; startsAt: number } | null;
   rush: { active: boolean; seconds: number };
   week: { def: WeeklyDef; endsAt: number };
+  mood: { id: MoodId; name: string; playing: boolean }; // the ambient sound that is (or would be) playing
   preview: string | null; // set when a festival or the Rush is being previewed from the link
   intro: boolean;
 }
@@ -53,6 +56,7 @@ class Game {
   private nextToast = 1;
   private lastAchCheck = 0;
   private lastSave = 0;
+  private lastAmbient = 0;
   private rushWasActive: boolean;
 
   constructor() {
@@ -65,12 +69,28 @@ class Game {
     this.intro = readStorage(INTRO_KEY) !== "1";
     this.rushWasActive = rushStatus(now).active;
     this.snap = this.makeSnap(now);
+    if (import.meta.env.DEV) (window as unknown as { __ambient?: typeof ambient }).__ambient = ambient;
+  }
+
+  /** Which mood the player hears: their own pick, or auto (festival, else the hour of the day). */
+  private moodNow(now: number): { id: MoodId; name: string; playing: boolean } {
+    const a = this.s.ambient;
+    const id = (a.mood === "auto" ? autoMood(now, currentEvent(now)?.def.id ?? null) : a.mood) as MoodId;
+    return { id, name: moodById(id).name, playing: a.on };
+  }
+
+  /** Keeps the sound in step with the settings, the clock and the Reading Rush. */
+  private syncAmbient(now: number) {
+    this.lastAmbient = now;
+    const a = this.s.ambient;
+    if (a.on) ambient.play(moodById(this.moodNow(now).id), a.volume, rushStatus(now).active);
+    else ambient.stop();
   }
 
   private makeSnap(now: number): Snapshot {
     return {
       s: this.s, d: E.derive(this.s, now), now, toasts: this.toasts, reveal: this.reveal, welcome: this.welcome,
-      ev: currentEvent(now), next: nextEvent(now), rush: rushStatus(now), week: { def: weeklyEvent(now), endsAt: weekEnd(now) },
+      ev: currentEvent(now), next: nextEvent(now), rush: rushStatus(now), week: { def: weeklyEvent(now), endsAt: weekEnd(now) }, mood: this.moodNow(now),
       preview: this.preview, intro: this.intro,
     };
   }
@@ -123,6 +143,7 @@ class Game {
       if (r.unlocked.length) this.announce(r.unlocked);
     }
     this.commit(s, now);
+    if (now - this.lastAmbient > 1000) this.syncAmbient(now);
     if (now - this.lastSave > 5000) this.save();
   }
 
@@ -260,6 +281,23 @@ class Game {
     this.sfx("jackpot");
     return true;
   }
+
+  // ---------- ambient sound ----------
+  setAmbient(on: boolean) {
+    this.commit({ ...this.s, ambient: { ...this.s.ambient, on } });
+    this.syncAmbient(Date.now());
+  }
+  toggleAmbient() { this.setAmbient(!this.s.ambient.on); }
+  setAmbientVolume(volume: number) {
+    this.commit({ ...this.s, ambient: { ...this.s.ambient, volume: Math.min(1, Math.max(0, volume)) } });
+    this.syncAmbient(Date.now());
+  }
+  setAmbientMood(mood: "auto" | MoodId) {
+    this.commit({ ...this.s, ambient: { ...this.s.ambient, mood } });
+    this.syncAmbient(Date.now());
+  }
+  /** Silence while the tab is hidden, so a background tab never plays sound. */
+  audioVisible(visible: boolean) { if (visible) ambient.resume(); else ambient.pause(); }
 
   toggleSound() { this.commit({ ...this.s, sound: !this.s.sound }); }
 
