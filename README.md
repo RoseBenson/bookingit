@@ -9,7 +9,7 @@ A dark, library-themed idle game with the hooks of a Roblox "codes" game. You in
 - **Collect books.** Open crates to find 24 books across four rarities. Every book adds a permanent bonus to all pages.
 - **Redeem codes.** Free gems, boosts and pages. Some are active, some have expired, and a few secret ones are unlocked by achievements.
 - **Publish a New Edition.** After a million pages in one run, start over for a permanent bonus. Your books, gems and achievements are kept.
-- **A guide for new players.** A welcome screen explains the game, a "Your next step" card walks you through the first minutes, and the ? button opens the full guide.
+- **A guide for new players.** A welcome screen explains the game, a "Your next step" card walks you through the first minutes, a short spotlight tour points out the tome, your next step, the menu and quests, and the ? button opens the full guide (and the tour again).
 
 ## Things that happen in real time
 

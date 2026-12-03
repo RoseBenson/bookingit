@@ -13,6 +13,7 @@ import EventPanel from "./ui/EventPanel";
 import Guide from "./ui/Guide";
 import { Icon, type IconName } from "./ui/Icon";
 import Intro from "./ui/Intro";
+import Tour from "./ui/Tour";
 import Library from "./ui/Library";
 import { RevealModal, Toasts, WelcomeModal } from "./ui/Overlays";
 import Quests from "./ui/Quests";
@@ -112,7 +113,7 @@ export default function App() {
 
       <main className="layout">
         <section className="stage" aria-label="Read pages">
-          <div className="goal" aria-live="polite">
+          <div className="goal" aria-live="polite" data-tour="goal">
             <span className="goal-label"><Icon name="quill" size={14} /> Your next step</span>
             <p className="goal-text">{goal.text}</p>
             {goal.target !== undefined && (
@@ -142,9 +143,9 @@ export default function App() {
         </section>
 
         <section className="panel" aria-label="Game menu" ref={panelRef}>
-          <nav className="tabs" aria-label="Sections">
+          <nav className="tabs" aria-label="Sections" data-tour="menu">
             {TABS.map((t) => (
-              <button key={t.id} className={tab === t.id ? "on" : ""} aria-current={tab === t.id ? "page" : undefined} onClick={() => setTab(t.id)}>
+              <button key={t.id} data-tour={t.id === "quests" ? "quests" : undefined} className={tab === t.id ? "on" : ""} aria-current={tab === t.id ? "page" : undefined} onClick={() => setTab(t.id)}>
                 <Icon name={t.icon} size={19} />
                 <span>{t.label}</span>
                 {!!badges[t.id] && <i className="num-badge" aria-label="Ready">{badges[t.id]}</i>}
@@ -171,6 +172,7 @@ export default function App() {
       <RevealModal snap={snap} />
       <WelcomeModal snap={snap} />
       <Intro open={snap.intro} />
+      <Tour open={snap.tour} />
     </div>
   );
 }

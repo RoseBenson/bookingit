@@ -37,7 +37,7 @@ export default function BookButton({ perClick }: { perClick: number }) {
   }).join(" ");
 
   return (
-    <div className="book-stage" ref={box}>
+    <div className="book-stage" ref={box} data-tour="tome">
       <button className="big-book" onClick={onClick} aria-label={`Read a page. Earns ${fmt(perClick)} pages`}>
         <svg viewBox="0 0 300 300" width="100%" aria-hidden>
           <defs>

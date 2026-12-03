@@ -13,7 +13,8 @@ export default function Guide() {
           Booking It is an idle game about running a magical library. You earn <strong>pages</strong> by reading, spend them on staff who earn pages for you,
           and open crates to collect books that make everything faster. It keeps running while you're away, and there is always a new goal just ahead.
         </p>
-        <button className="mini" onClick={() => game.openIntro()}><Icon name="help" size={16} /> Show the welcome again</button>
+        <button className="mini" onClick={() => game.openIntro()}><Icon name="help" size={16} /> Show the welcome again</button>{" "}
+        <button className="mini" onClick={() => game.openTour()}><Icon name="quill" size={16} /> Take the tour</button>
       </div>
 
       <h2 className="h">The basics</h2>

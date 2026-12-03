@@ -9,6 +9,7 @@ import type { Derived, Save } from "./types";
 
 const KEY = "bookworm-tycoon-save-v1";
 const INTRO_KEY = "bookingit-intro-v1";
+const TOUR_KEY = "bookingit-tour-v1";
 
 export interface Toast { id: number; text: string; kind: "good" | "info" | "bad" }
 export interface Reveal { bookId: string; isNew: boolean; copies: number; crate: "plain" | "gilded" }
@@ -27,6 +28,7 @@ export interface Snapshot {
   mood: { id: MoodId; name: string; playing: boolean }; // the ambient sound that is (or would be) playing
   preview: string | null; // set when a festival or the Rush is being previewed from the link
   intro: boolean;
+  tour: boolean;
 }
 
 function readStorage(key: string): string | null {
@@ -51,6 +53,7 @@ class Game {
   private reveal: Reveal | null = null;
   private welcome: Welcome | null = null;
   private intro = false;
+  private tour = false;
   private preview: string | null;
   private listeners = new Set<() => void>();
   private snap: Snapshot;
@@ -92,7 +95,7 @@ class Game {
     return {
       s: this.s, d: E.derive(this.s, now), now, toasts: this.toasts, reveal: this.reveal, welcome: this.welcome,
       ev: currentEvent(now), next: nextEvent(now), rush: rushStatus(now), week: { def: weeklyEvent(now), endsAt: weekEnd(now) }, mood: this.moodNow(now),
-      preview: this.preview, intro: this.intro,
+      preview: this.preview, intro: this.intro, tour: this.tour,
     };
   }
   private commit(s: Save, now = Date.now()) {
@@ -190,6 +193,14 @@ class Game {
   closeIntro() {
     this.intro = false;
     try { localStorage.setItem(INTRO_KEY, "1"); } catch { /* ignore */ }
+    // a brand new player gets a short walkthrough of the screen once
+    if (readStorage(TOUR_KEY) !== "1" && this.s.lifePages < 300) this.tour = true;
+    this.refresh();
+  }
+  openTour() { this.intro = false; this.tour = true; this.refresh(); }
+  closeTour() {
+    this.tour = false;
+    try { localStorage.setItem(TOUR_KEY, "1"); } catch { /* ignore */ }
     this.refresh();
   }
 

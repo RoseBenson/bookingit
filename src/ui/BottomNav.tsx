@@ -57,9 +57,9 @@ export default function BottomNav({ tab, onGo, badges, snap }: { tab: Tab; onGo:
           </div>
         </div>
       )}
-      <nav className="bottom-nav" aria-label="Sections">
+      <nav className="bottom-nav" aria-label="Sections" data-tour="menu">
         {MAIN.map((t) => (
-          <button key={t.id} className={tab === t.id ? "on" : ""} aria-current={tab === t.id ? "page" : undefined} onClick={() => pick(t.id)}>
+          <button key={t.id} data-tour={t.id === "quests" ? "quests" : undefined} className={tab === t.id ? "on" : ""} aria-current={tab === t.id ? "page" : undefined} onClick={() => pick(t.id)}>
             <Icon name={t.icon} size={22} />
             <span>{t.label}</span>
             {!!badges[t.id] && <i className="num-badge" aria-label="Ready">{badges[t.id]}</i>}
