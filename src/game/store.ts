@@ -1,4 +1,4 @@
-import { BOOKS, type Ach } from "./data";
+import { BOOKS, SHELVES, shelfComplete, type Ach } from "./data";
 import { ambient } from "./ambient";
 import * as E from "./engine";
 import { EVENTS, WEEKLY_REWARDS, currentEvent, live, nextEvent, rushStatus, weekEnd, weeklyEvent, type ActiveEvent, type GameEvent, type WeeklyDef } from "./events";
@@ -130,6 +130,16 @@ class Game {
     }
   }
 
+  /** Celebrates the moment a shelf is finished. */
+  private shelfCheck(prev: Save, next: Save) {
+    for (const sh of SHELVES) {
+      if (shelfComplete(next, sh) && !shelfComplete(prev, sh)) {
+        this.toast(`Shelf complete: ${sh.name}! +${Math.round(sh.bonus * 100)}% pages, permanently.`, "good");
+        this.sfx("jackpot");
+      }
+    }
+  }
+
   // ---------- loop ----------
   tick(dt: number, now = Date.now()) {
     const keyBefore = this.s.event.key;
@@ -214,6 +224,7 @@ class Game {
     if (!r) { this.sfx("error"); this.toast(id === "plain" ? "Not enough pages for a crate." : "Not enough gems for a Gilded Reliquary.", "bad"); return; }
     this.reveal = { bookId: r.bookId, isNew: r.isNew, copies: r.copies, crate: id };
     this.weeklyCheck(this.s, r.save, Date.now());
+    this.shelfCheck(this.s, r.save);
     this.commit(r.save);
     const rarity = BOOKS.find((b) => b.id === r.bookId)!.rarity;
     this.sfx(rarity === "legendary" || rarity === "epic" ? "jackpot" : "crate");
@@ -277,6 +288,7 @@ class Game {
     const now = Date.now();
     const r = E.claimWeekly(this.s, tier, now);
     if (!r) { this.sfx("error"); return; }
+    if (r.crate) this.shelfCheck(this.s, r.save);
     if (r.crate) this.reveal = { bookId: r.crate.bookId, isNew: r.crate.isNew, copies: r.crate.copies, crate: "gilded" };
     this.commit(r.save, now);
     this.toast(`Weekly reward claimed: ${WEEKLY_REWARDS[tier].text}`, "good");

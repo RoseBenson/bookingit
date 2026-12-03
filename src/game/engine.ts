@@ -1,6 +1,6 @@
 import {
-  ACHIEVEMENTS, BOOKS, BOOST_GEM_COST, CODES, CRATES, DAILY, EDITION_BONUS, GENS, GEN_GROWTH, GILDED_GEM_COST, MILESTONES, RARITIES, RARITY_ORDER, UPGRADES,
-  EDITION_MIN_PAGES, editionGain, genCost, plainCrateCost, type Ach,
+  ACHIEVEMENTS, BOOKS, BOOST_GEM_COST, CODES, CRATES, DAILY, EDITION_BONUS, GENS, GEN_GROWTH, GILDED_GEM_COST, MILESTONES, RARITIES, RARITY_ORDER, SHELVES, UPGRADES,
+  EDITION_MIN_PAGES, editionGain, genCost, plainCrateCost, shelfComplete, type Ach,
 } from "./data";
 import {
   EVENTS, EVENT_BOOKS, EVENT_BOOST_TOKENS, EVENT_GIFT_TOKENS, EVENT_SET_BONUS, TOKEN_EVERY_SECONDS, TOKEN_PER_CLICKS, WEEKLY_REWARDS, currentEvent, eventByCode, rushStatus, weekKey,
@@ -85,6 +85,7 @@ export function derive(s: Save, now: number, liveOn = true): Derived {
     if (copies > 0) bookBonus += RARITIES[b.rarity].bonus * (1 + 0.25 * (copies - 1));
   }
   for (const b of EVENT_BOOKS) if (s.books[b.id]) bookBonus += RARITIES.event.bonus;
+  for (const sh of SHELVES) if (shelfComplete(s, sh)) bookBonus += sh.bonus;
   for (const e of EVENTS) if (e.books.every((b) => s.books[b.id])) bookBonus += EVENT_SET_BONUS;
   const ev = liveOn ? currentEvent(now) : null;
   const eventMult = ev ? 1 + ev.def.bonus : 1;

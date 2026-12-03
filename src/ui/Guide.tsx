@@ -22,7 +22,7 @@ export default function Guide() {
         <div><dt><Icon name="gem" size={18} /> Gems</dt><dd>A rarer currency from codes, achievements and daily rewards. A Gilded Reliquary costs {GILDED_GEM_COST} and a 2x boost costs {BOOST_GEM_COST}.</dd></div>
         <div><dt><Icon name="cart" size={18} /> Staff</dt><dd>Each role earns pages every second. Own 10, 25, 50, 100 and 200 of the same role and it doubles in power. Prices rise as you buy more.</dd></div>
         <div><dt><Icon name="shelf" size={18} /> Books and crates</dt><dd>
-          Crates hold books. Each book adds a permanent bonus to all pages: {RARITY_ORDER.map((r) => `${RARITIES[r].label} +${RARITIES[r].bonus * 100}%`).join(", ")}. Duplicates make a book stronger.
+          Crates hold books. Each book adds a permanent bonus to all pages: {RARITY_ORDER.map((r) => `${RARITIES[r].label} +${RARITIES[r].bonus * 100}%`).join(", ")}. Duplicates make a book stronger. Finish a themed shelf of four books in the Library for an extra permanent bonus.
         </dd></div>
         <div><dt><Icon name="ticket" size={18} /> Codes</dt><dd>Free rewards. Type one in the Codes tab. Each works once. Some are active, some have expired, and a few secret ones are unlocked by achievements.</dd></div>
         <div><dt><Icon name="crown" size={18} /> New Edition</dt><dd>

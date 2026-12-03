@@ -1,4 +1,4 @@
-import { BOOKS, BOOST_GEM_COST, CRATES, GILDED_GEM_COST, RARITIES, RARITY_ORDER, plainCrateCost } from "../game/data";
+import { BOOKS, BOOST_GEM_COST, CRATES, GILDED_GEM_COST, RARITIES, RARITY_ORDER, SHELVES, bookById, plainCrateCost, shelfComplete } from "../game/data";
 import { EVENTS } from "../game/events";
 import { fmt, fmtTime } from "../game/format";
 import { game, type Snapshot } from "../game/store";
@@ -53,6 +53,37 @@ export default function Library({ snap }: { snap: Snapshot }) {
           </div>
         </div>
         <button className="cta gem small" disabled={s.gems < BOOST_GEM_COST} onClick={() => game.buyBoost()}><Icon name="gem" size={16} /> {BOOST_GEM_COST}</button>
+      </div>
+
+      <div className="row between">
+        <h2 className="h">Shelves</h2>
+        <span className="sub strong">{SHELVES.filter((sh) => shelfComplete(s, sh)).length} / {SHELVES.length} complete</span>
+      </div>
+      <p className="hint">Finish all four books on a shelf for a permanent bonus on top of the books themselves.</p>
+      <div className="shelves">
+        {SHELVES.map((sh) => {
+          const have = sh.books.filter((id) => s.books[id]).length, done = have === sh.books.length;
+          return (
+            <section key={sh.id} className={"shelfset" + (done ? " done" : "")} aria-label={sh.name}>
+              <div className="row between">
+                <h3 className="shelf-name">{sh.name}</h3>
+                <span className={"tag" + (done ? " ok" : "")}>{done ? <><Icon name="check" size={14} /> +{Math.round(sh.bonus * 100)}% active</> : `${have}/${sh.books.length} · +${Math.round(sh.bonus * 100)}% when complete`}</span>
+              </div>
+              <p className="sub">{sh.blurb}</p>
+              <div className="books">
+                {sh.books.map((id) => {
+                  const b = bookById(id), n = s.books[id] ?? 0;
+                  return (
+                    <figure key={id} className="book" title={n ? `${b.title} (${RARITIES[b.rarity].label})` : `Not found yet: a ${RARITIES[b.rarity].label} book`}>
+                      <BookCover book={b} owned={n > 0} width={62} />
+                      <figcaption>{n > 0 ? b.title : RARITIES[b.rarity].label}</figcaption>
+                    </figure>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
       </div>
 
       <h2 className="h">Collection</h2>

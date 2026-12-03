@@ -315,3 +315,10 @@ h1, h2, h3, p, dl, dd, ol, ul { margin: 0; }
 .chapter-text .teaser { color: var(--gold-2); }
 .story-teaser { margin-top: 8px; font-style: italic; }
 .chapter .mini { white-space: nowrap; flex: none; }
+
+/* themed shelves */
+.shelves { display: grid; gap: 10px; }
+.shelfset { padding: 12px 14px; background: rgba(0, 0, 0, 0.28); border: 1px solid var(--line); border-radius: 8px; }
+.shelfset.done { border-color: var(--gold); background: #2a2012; }
+.shelf-name { margin: 0; font-family: "Cinzel", serif; font-size: 15px; letter-spacing: 0.06em; color: var(--gold-2); }
+.shelfset .books { margin-top: 8px; }

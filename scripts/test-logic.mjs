@@ -623,4 +623,45 @@ test("a new edition does not take chapters away, and progress survives saving", 
   assert.equal(g.parseSave("{}", 0).story.read, 0); // saves from before the story
 });
 
+// ---------- shelves ----------
+console.log("shelves");
+test("there are 36 books, and every one sits on exactly one shelf", () => {
+  assert.equal(g.BOOKS.length, 36);
+  const onShelves = g.SHELVES.flatMap((sh) => sh.books);
+  assert.equal(onShelves.length, 36);
+  assert.equal(new Set(onShelves).size, 36);
+  for (const id of onShelves) assert.ok(g.BOOKS.some((b) => b.id === id), "unknown book " + id);
+  for (const sh of g.SHELVES) { assert.equal(sh.books.length, 4); assert.ok(sh.bonus > 0 && sh.bonus <= 0.2); }
+  for (const r of g.RARITY_ORDER) assert.ok(g.BOOKS.filter((b) => b.rarity === r).length >= 4, r);
+});
+test("a shelf adds its bonus only when all four books are owned", () => {
+  const sh = g.SHELVES[0];
+  const own = (ids) => ({ ...g.newSave(0), books: Object.fromEntries(ids.map((id) => [id, 1])) });
+  const base = (ids) => g.derive(own(ids), 0).bookBonus;
+  const three = base(sh.books.slice(0, 3)), four = base(sh.books);
+  const single = (id) => g.derive(own([id]), 0).bookBonus;
+  const sum = (ids) => ids.reduce((a, id) => a + single(id), 0);
+  assert.ok(Math.abs(three - sum(sh.books.slice(0, 3))) < 1e-9, "three books: no set bonus");
+  assert.ok(Math.abs(four - (sum(sh.books) + sh.bonus)) < 1e-9, "four books: set bonus added");
+  assert.equal(g.shelvesComplete(own(sh.books)), 1);
+  assert.equal(g.shelvesComplete(own(sh.books.slice(0, 3))), 0);
+});
+test("the legend shelf pays the most, and completing shelves earns achievements", () => {
+  const legends = g.SHELVES.find((x) => x.id === "the-legends");
+  assert.ok(g.SHELVES.every((x) => x === legends || x.bonus < legends.bonus));
+  assert.ok(legends.books.every((id) => g.bookById(id).rarity === "legendary"));
+  const books = Object.fromEntries(g.SHELVES.slice(0, 5).flatMap((x) => x.books).map((id) => [id, 1]));
+  const r = g.checkAchievements({ ...g.newSave(0), books }, 0);
+  assert.ok(r.unlocked.some((a) => a.id === "a17") && r.unlocked.some((a) => a.id === "a18"));
+});
+test("new books can be found in crates, and saves keep them", () => {
+  const rng = (v) => () => v;
+  const rich = { ...g.newSave(0), pages: 1e9 };
+  const found = new Set();
+  for (let i = 0; i < 40; i++) found.add(g.openCrate(rich, "plain", rng(i / 40), NOW).bookId);
+  assert.ok(found.size >= 8, "crates give a spread of books");
+  const s = { ...g.newSave(0), books: { "the-unwritten": 2, "mixtape-summer": 1, nope: 5 } };
+  assert.deepEqual(g.parseSave(JSON.stringify(s), 0).books, { "the-unwritten": 2, "mixtape-summer": 1 });
+});
+
 console.log(`\n${passed} tests passed${process.exitCode ? ", some FAILED" : ""}`);

@@ -64,6 +64,10 @@ export const BOOKS: Book[] = [
   { id: "forgot-winter", title: "The Girl Who Forgot Winter", rarity: "common", blurb: "Spring arrived early. Why?", hue: 180 },
   { id: "paper-hearts", title: "Paper Hearts, Iron Bones", rarity: "common", blurb: "Fragile things survive longest.", hue: 330 },
   { id: "midnight-observatory", title: "Midnight at the Observatory", rarity: "common", blurb: "The stars are keeping score.", hue: 235 },
+  { id: "dead-letter-office", title: "The Dead Letter Office", rarity: "common", blurb: "Every unsent letter ends up here. Someone reads them.", hue: 20 },
+  { id: "homeroom-ghost", title: "The Homeroom Ghost", rarity: "common", blurb: "Present every day. Technically not enrolled.", hue: 150 },
+  { id: "last-bus", title: "Last Bus to Nowhere", rarity: "common", blurb: "It only stops for people who have stopped looking.", hue: 215 },
+  { id: "mixtape-summer", title: "Mixtape Summer", rarity: "common", blurb: "Twelve songs, one terrible decision.", hue: 320 },
   // rare
   { id: "moon-cartographer", title: "The Moon Cartographer", rarity: "rare", blurb: "Maps of places that only exist at night.", hue: 225 },
   { id: "clockwork-fox", title: "Clockwork Fox", rarity: "rare", blurb: "Built to forget. Learned to remember.", hue: 24 },
@@ -73,17 +77,43 @@ export const BOOKS: Book[] = [
   { id: "lamplighters-secret", title: "The Lamplighter's Secret", rarity: "rare", blurb: "Why the streetlights hum at night.", hue: 48 },
   { id: "paper-sailors", title: "Paper Sailors", rarity: "rare", blurb: "A fleet folded from old maps.", hue: 210 },
   { id: "alchemists-apprentice", title: "The Alchemist's Apprentice", rarity: "rare", blurb: "Gold is easy. Honesty is not.", hue: 35 },
+  { id: "enemy-stacks", title: "Enemies in the Stacks", rarity: "rare", blurb: "One library card. Two people who refuse to share.", hue: 350 },
+  { id: "thornfield", title: "Thornfield Academy", rarity: "rare", blurb: "The scholarship comes with a curfew and a curse.", hue: 140 },
+  { id: "ink-heist", title: "The Ink Heist", rarity: "rare", blurb: "Five thieves, one vault, a very particular pen.", hue: 255 },
+  { id: "midnight-bakery", title: "The Midnight Bakery", rarity: "rare", blurb: "The bread knows what you did.", hue: 30 },
   // epic
   { id: "storm-singer", title: "Song of the Storm Singer", rarity: "epic", blurb: "Thunder keeps the beat.", hue: 250 },
   { id: "phoenix-ledger", title: "The Phoenix Ledger", rarity: "epic", blurb: "Every ending is an accounting error.", hue: 14 },
   { id: "star-whisperer", title: "Star Whisperer", rarity: "epic", blurb: "They talk more than you would think.", hue: 280 },
   { id: "sunken-library", title: "The Sunken Library", rarity: "epic", blurb: "Waterproof. Mostly.", hue: 195 },
   { id: "king-of-nothing", title: "The King of Nothing", rarity: "epic", blurb: "He rules it very well.", hue: 330 },
+  { id: "crown-of-ravens", title: "Crown of Ravens", rarity: "epic", blurb: "The birds picked the heir. Nobody asked the heir.", hue: 270 },
+  { id: "understudy-queen", title: "The Understudy Queen", rarity: "epic", blurb: "She knows every line. Tonight she needs to write one.", hue: 340 },
+  { id: "dream-eater", title: "The Dream Eater's Diary", rarity: "epic", blurb: "Entry one: I am so sorry about your nightmares.", hue: 290 },
   // legendary
   { id: "book-of-books", title: "The Book of Books", rarity: "legendary", blurb: "It contains every other book. And itself.", hue: 42 },
   { id: "last-chapter", title: "The Last Chapter", rarity: "legendary", blurb: "Nobody has finished it. Nobody wants to.", hue: 350 },
   { id: "first-word", title: "The First Word", rarity: "legendary", blurb: "Before the story, there was a word.", hue: 55 },
+  { id: "the-unwritten", title: "The Unwritten", rarity: "legendary", blurb: "Every story that almost was. It is still listening.", hue: 62 },
 ];
+
+// ---------- shelves: finish a themed set of four books for a permanent bonus ----------
+export interface Shelf { id: string; name: string; blurb: string; bonus: number; books: string[] }
+
+export const SHELVES: Shelf[] = [
+  { id: "slow-burn", name: "Slow Burn", blurb: "Love stories that take their time.", bonus: 0.06, books: ["ash-and-ember", "mixtape-summer", "enemy-stacks", "star-whisperer"] },
+  { id: "dark-academia", name: "Dark Academia", blurb: "Candles, secrets and very strict headteachers.", bonus: 0.06, books: ["homeroom-ghost", "thornfield", "alchemists-apprentice", "phoenix-ledger"] },
+  { id: "whodunits", name: "After Dark Mysteries", blurb: "Everyone has an alibi. Everyone is lying.", bonus: 0.06, books: ["study-shadows", "dead-letter-office", "lamplighters-secret", "dream-eater"] },
+  { id: "sea-and-sky", name: "Sea & Lamplight", blurb: "Lighthouses, tides and drowned libraries.", bonus: 0.06, books: ["last-lighthouse", "treaty-tide", "paper-sailors", "sunken-library"] },
+  { id: "night-sky", name: "Night Sky", blurb: "Maps, stars and long drives after midnight.", bonus: 0.06, books: ["midnight-observatory", "last-bus", "moon-cartographer", "storm-singer"] },
+  { id: "wild-magic", name: "Wild Magic", blurb: "Forests that listen and foxes that remember.", bonus: 0.06, books: ["forgot-winter", "glass-forest", "clockwork-fox", "crown-of-ravens"] },
+  { id: "cosy-chaos", name: "Cosy Chaos", blurb: "Low stakes, high drama, excellent snacks.", bonus: 0.06, books: ["salt-road", "ink-heist", "midnight-bakery", "understudy-queen"] },
+  { id: "heartbreakers", name: "Heartbreakers", blurb: "Beautiful. Devastating. Read them anyway.", bonus: 0.06, books: ["paper-hearts", "wings-wax", "king-of-nothing", "letters-hollow"] },
+  { id: "the-legends", name: "The Legends", blurb: "The four books the Archive was built around.", bonus: 0.15, books: ["book-of-books", "last-chapter", "first-word", "the-unwritten"] },
+];
+
+export const shelfComplete = (s: Save, sh: Shelf) => sh.books.every((id) => (s.books[id] ?? 0) > 0);
+export const shelvesComplete = (s: Save) => SHELVES.filter((sh) => shelfComplete(s, sh)).length;
 
 export const bookById = (id: string) => BOOKS.find((b) => b.id === id) ?? EVENT_BOOKS.find((b) => b.id === id)!;
 
@@ -139,6 +169,8 @@ export const ACHIEVEMENTS: Ach[] = [
   { id: "a14", name: "Second Edition", desc: "Publish a New Edition.", gems: 10, test: (s) => s.editions >= 1 },
   { id: "a15", name: "Code Breaker", desc: "Redeem 3 codes.", gems: 5, test: (s) => s.codes.length >= 3 },
   { id: "a16", name: "Speed Reader", desc: "Reach 100 pages per second.", gems: 6, test: (_s, d) => d.cps >= 100 },
+  { id: "a17", name: "Shelf Life", desc: "Complete a themed shelf.", gems: 10, test: (s) => shelvesComplete(s) >= 1 },
+  { id: "a18", name: "Well Organised", desc: "Complete five shelves.", gems: 30, test: (s) => shelvesComplete(s) >= 5 },
 ];
 
 // ---------- daily reward ----------
