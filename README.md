@@ -17,6 +17,7 @@ The game follows your own clock and calendar, so it feels alive without a server
 
 - **Reading Rush.** For the first 5 minutes of every hour, all pages are doubled.
 - **Seasonal festivals.** Seven festivals repeat every year (Winter Reading, Love Stories, Spring Book Fair, Summer Reading, Back to School, Spooky Season, Cozy Month). While one runs it adds a pages bonus, a festival currency, a daily gift, an exclusive code, and four limited books that can only be bought during the festival and keep their bonus forever.
+- **Weekly library event.** A new goal every Monday (read pages, hire staff, open crates, or time in the library) with three milestones. The last pays 60 gems and a free Gilded Reliquary.
 - **Daily rewards** on a seven-day streak, and offline earnings at half speed for up to two hours.
 
 Preview a festival or the Rush with a link: add `?event=spooky` (or `winter`, `love`, `spring`, `summer`, `school`, `cozy`) and/or `?rush=1` to the address.
@@ -26,7 +27,7 @@ Preview a festival or the Rush with a link: add `?event=spooky` (or `winter`, `l
 ```
 npm install
 npm run dev      # start the game locally
-npm test         # run the game-rules tests (39)
+npm test         # run the game-rules tests (47)
 npm run build    # type-check and build for production
 ```
 
