@@ -625,11 +625,11 @@ test("a new edition does not take chapters away, and progress survives saving", 
 
 // ---------- shelves ----------
 console.log("shelves");
-test("there are 36 books, and every one sits on exactly one shelf", () => {
-  assert.equal(g.BOOKS.length, 36);
+test("there are 44 books, and every one sits on exactly one shelf", () => {
+  assert.equal(g.BOOKS.length, 44);
   const onShelves = g.SHELVES.flatMap((sh) => sh.books);
-  assert.equal(onShelves.length, 36);
-  assert.equal(new Set(onShelves).size, 36);
+  assert.equal(onShelves.length, 44);
+  assert.equal(new Set(onShelves).size, 44);
   for (const id of onShelves) assert.ok(g.BOOKS.some((b) => b.id === id), "unknown book " + id);
   for (const sh of g.SHELVES) { assert.equal(sh.books.length, 4); assert.ok(sh.bonus > 0 && sh.bonus <= 0.2); }
   for (const r of g.RARITY_ORDER) assert.ok(g.BOOKS.filter((b) => b.rarity === r).length >= 4, r);

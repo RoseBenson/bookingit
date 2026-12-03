@@ -19,7 +19,7 @@ The game follows your own clock and calendar, so it feels alive without a server
 - **Seasonal festivals.** Seven festivals repeat every year (Winter Reading, Love Stories, Spring Book Fair, Summer Reading, Back to School, Spooky Season, Cozy Month). While one runs it adds a pages bonus, a festival currency, a daily gift, an exclusive code, and four limited books that can only be bought during the festival and keep their bonus forever.
 - **Weekly library event.** A new goal every Monday (read pages, hire staff, open crates, or time in the library) with three milestones. The last pays 60 gems and a free Gilded Reliquary.
 - **Installable and offline.** A web app manifest and a small service worker let visitors add the game to a home screen or desktop, and it opens without a connection after the first visit. Settings has an Install button, with instructions on iPhone.
-- **Shelves.** 36 books to collect, grouped into nine themed shelves of four. Completing a shelf adds a permanent pages bonus (+6%, or +15% for the Legendary shelf).
+- **Shelves.** 44 books to collect, grouped into eleven themed shelves of four. Completing a shelf adds a permanent pages bonus (+6%, or +15% for the Legendary shelf).
 - **A story.** Sixteen chapters (two books) about the Hollow Archive, its ghost-librarian Wren and the Society of Closed Books. Chapters open as lifetime pages grow and pay gems when read.
 - **Daily quests.** Three small goals that change at midnight, with a bonus for finishing all three. A "Coming up" list shows the next Reading Rush, daily reset, weekly event and festival, and the tab title flags rewards that are waiting.
 - **Daily rewards** on a seven-day streak, and offline earnings at half speed for up to two hours.

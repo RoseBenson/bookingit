@@ -68,6 +68,9 @@ export const BOOKS: Book[] = [
   { id: "homeroom-ghost", title: "The Homeroom Ghost", rarity: "common", blurb: "Present every day. Technically not enrolled.", hue: 150 },
   { id: "last-bus", title: "Last Bus to Nowhere", rarity: "common", blurb: "It only stops for people who have stopped looking.", hue: 215 },
   { id: "mixtape-summer", title: "Mixtape Summer", rarity: "common", blurb: "Twelve songs, one terrible decision.", hue: 320 },
+  { id: "spare-room", title: "The Spare Room Society", rarity: "common", blurb: "Four strangers, one sofa, zero rules.", hue: 40 },
+  { id: "snow-day-cafe", title: "The Snow Day Café", rarity: "common", blurb: "Nobody can leave. Nobody wants to.", hue: 195 },
+  { id: "return-to-sender", title: "Return to Sender", rarity: "common", blurb: "She wrote back. Eleven years late.", hue: 15 },
   // rare
   { id: "moon-cartographer", title: "The Moon Cartographer", rarity: "rare", blurb: "Maps of places that only exist at night.", hue: 225 },
   { id: "clockwork-fox", title: "Clockwork Fox", rarity: "rare", blurb: "Built to forget. Learned to remember.", hue: 24 },
@@ -81,6 +84,9 @@ export const BOOKS: Book[] = [
   { id: "thornfield", title: "Thornfield Academy", rarity: "rare", blurb: "The scholarship comes with a curfew and a curse.", hue: 140 },
   { id: "ink-heist", title: "The Ink Heist", rarity: "rare", blurb: "Five thieves, one vault, a very particular pen.", hue: 255 },
   { id: "midnight-bakery", title: "The Midnight Bakery", rarity: "rare", blurb: "The bread knows what you did.", hue: 30 },
+  { id: "rooftop-choir", title: "The Rooftop Choir", rarity: "rare", blurb: "Seven voices, one fire escape, no audition.", hue: 300 },
+  { id: "comeback-tour", title: "The Comeback Tour", rarity: "rare", blurb: "The band broke up. The fans did not.", hue: 345 },
+  { id: "spring-again", title: "Spring, Again", rarity: "rare", blurb: "A town that gets to start the year over.", hue: 120 },
   // epic
   { id: "storm-singer", title: "Song of the Storm Singer", rarity: "epic", blurb: "Thunder keeps the beat.", hue: 250 },
   { id: "phoenix-ledger", title: "The Phoenix Ledger", rarity: "epic", blurb: "Every ending is an accounting error.", hue: 14 },
@@ -90,6 +96,8 @@ export const BOOKS: Book[] = [
   { id: "crown-of-ravens", title: "Crown of Ravens", rarity: "epic", blurb: "The birds picked the heir. Nobody asked the heir.", hue: 270 },
   { id: "understudy-queen", title: "The Understudy Queen", rarity: "epic", blurb: "She knows every line. Tonight she needs to write one.", hue: 340 },
   { id: "dream-eater", title: "The Dream Eater's Diary", rarity: "epic", blurb: "Entry one: I am so sorry about your nightmares.", hue: 290 },
+  { id: "lantern-crew", title: "The Lantern Crew", rarity: "epic", blurb: "They chose each other. The sea did the rest.", hue: 50 },
+  { id: "second-draft", title: "The Second Draft", rarity: "epic", blurb: "Everything you wrote wrong, rewritten kindly.", hue: 205 },
   // legendary
   { id: "book-of-books", title: "The Book of Books", rarity: "legendary", blurb: "It contains every other book. And itself.", hue: 42 },
   { id: "last-chapter", title: "The Last Chapter", rarity: "legendary", blurb: "Nobody has finished it. Nobody wants to.", hue: 350 },
@@ -109,6 +117,8 @@ export const SHELVES: Shelf[] = [
   { id: "wild-magic", name: "Wild Magic", blurb: "Forests that listen and foxes that remember.", bonus: 0.06, books: ["forgot-winter", "glass-forest", "clockwork-fox", "crown-of-ravens"] },
   { id: "cosy-chaos", name: "Cosy Chaos", blurb: "Low stakes, high drama, excellent snacks.", bonus: 0.06, books: ["salt-road", "ink-heist", "midnight-bakery", "understudy-queen"] },
   { id: "heartbreakers", name: "Heartbreakers", blurb: "Beautiful. Devastating. Read them anyway.", bonus: 0.06, books: ["paper-hearts", "wings-wax", "king-of-nothing", "letters-hollow"] },
+  { id: "found-family", name: "Found Family", blurb: "Not related. Absolutely related.", bonus: 0.06, books: ["spare-room", "snow-day-cafe", "rooftop-choir", "lantern-crew"] },
+  { id: "second-chances", name: "Second Chances", blurb: "It is never too late to send the letter.", bonus: 0.06, books: ["return-to-sender", "comeback-tour", "spring-again", "second-draft"] },
   { id: "the-legends", name: "The Legends", blurb: "The four books the Archive was built around.", bonus: 0.15, books: ["book-of-books", "last-chapter", "first-word", "the-unwritten"] },
 ];
 
@@ -140,6 +150,10 @@ export const CODES: CodeDef[] = [
   { code: "INKWELL", desc: "1 hour of pages", status: "active", reward: { pagesMinutes: 60, minPages: 5000 } },
   { code: "PLOTTWIST", desc: "2x pages for 20 minutes", status: "active", reward: { boostMinutes: 20 } },
   { code: "BOOKISH", desc: "15 gems", status: "active", reward: { gems: 15 } },
+  { code: "BOOKTWO", desc: "2x pages for 25 minutes", status: "active", reward: { boostMinutes: 25 } },
+  { code: "QUILLSTREET", desc: "18 gems", status: "active", reward: { gems: 18 } },
+  { code: "LIBRARYCARD", desc: "45 minutes of pages", status: "active", reward: { pagesMinutes: 45, minPages: 3000 } },
+  { code: "FINDERSKEEPERS", desc: "30 gems", status: "active", reward: { gems: 30 } },
   { code: "LAUNCH", desc: "Launch week gift (over)", status: "expired", reward: { gems: 50 } },
   { code: "BETA", desc: "Early reader thank-you (over)", status: "expired", reward: { boostMinutes: 60 } },
   { code: "ONCEUPONATIME", desc: "Secret: 50 gems", status: "secret", reward: { gems: 50 } },
@@ -171,6 +185,8 @@ export const ACHIEVEMENTS: Ach[] = [
   { id: "a16", name: "Speed Reader", desc: "Reach 100 pages per second.", gems: 6, test: (_s, d) => d.cps >= 100 },
   { id: "a17", name: "Shelf Life", desc: "Complete a themed shelf.", gems: 10, test: (s) => shelvesComplete(s) >= 1 },
   { id: "a18", name: "Well Organised", desc: "Complete five shelves.", gems: 30, test: (s) => shelvesComplete(s) >= 5 },
+  { id: "a19", name: "Head Librarian", desc: "Complete eight shelves.", gems: 40, test: (s) => shelvesComplete(s) >= 8 },
+  { id: "a20", name: "Well Read", desc: "Read all sixteen story chapters.", gems: 25, test: (s) => s.story.read >= 16 },
 ];
 
 // ---------- daily reward ----------
