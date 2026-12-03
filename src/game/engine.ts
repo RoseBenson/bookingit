@@ -3,7 +3,8 @@ import {
   EDITION_MIN_PAGES, editionGain, genCost, plainCrateCost, type Ach,
 } from "./data";
 import {
-  EVENTS, EVENT_BOOKS, EVENT_BOOST_TOKENS, EVENT_GIFT_TOKENS, EVENT_SET_BONUS, TOKEN_EVERY_SECONDS, TOKEN_PER_CLICKS, currentEvent, eventByCode, rushStatus,
+  EVENTS, EVENT_BOOKS, EVENT_BOOST_TOKENS, EVENT_GIFT_TOKENS, EVENT_SET_BONUS, TOKEN_EVERY_SECONDS, TOKEN_PER_CLICKS, WEEKLY_REWARDS, currentEvent, eventByCode, rushStatus, weekKey,
+  weeklyEvent, type WeeklyMetric,
 } from "./events";
 import type { Derived, Reward, Save } from "./types";
 
@@ -16,6 +17,7 @@ export function newSave(now = Date.now()): Save {
     gens: GENS.map(() => 0), upgrades: [], books: {}, opened: 0, codes: [], ach: [],
     boostUntil: 0, daily: { last: "", streak: 0 }, lastSeen: now, sound: true, created: now,
     event: { key: "", tokens: 0, gift: "", clickAcc: 0, timeAcc: 0 },
+    weekly: { key: "", progress: 0, claimed: [false, false, false] },
   };
 }
 
@@ -41,6 +43,10 @@ export function parseSave(raw: string | null, now = Date.now()): Save {
       boostUntil: num(o.boostUntil), lastSeen: num(o.lastSeen, now),
       daily: { last: typeof o.daily?.last === "string" ? o.daily.last : "", streak: Math.floor(num(o.daily?.streak)) },
       sound: o.sound !== false, created: num(o.created, now),
+      weekly: {
+        key: typeof o.weekly?.key === "string" ? o.weekly.key : "", progress: num(o.weekly?.progress),
+        claimed: [0, 1, 2].map((i) => o.weekly?.claimed?.[i] === true),
+      },
       event: {
         key: typeof o.event?.key === "string" ? o.event.key : "", tokens: Math.floor(num(o.event?.tokens)),
         gift: typeof o.event?.gift === "string" ? o.event.gift : "", clickAcc: num(o.event?.clickAcc), timeAcc: num(o.event?.timeAcc),
@@ -88,6 +94,45 @@ export function earn(s: Save, pages: number): Save {
   return { ...s, pages: s.pages + pages, runPages: s.runPages + pages, lifePages: s.lifePages + pages };
 }
 
+// ---------- weekly library event ----------
+/** Starts a clean week when Monday comes round. */
+export function syncWeekly(s: Save, now: number): Save {
+  const key = weekKey(now);
+  return s.weekly.key === key ? s : { ...s, weekly: { key, progress: 0, claimed: [false, false, false] } };
+}
+
+/** Adds to this week's progress when the action matches this week's goal. */
+export function addWeekly(s: Save, metric: WeeklyMetric, amount: number, now: number): Save {
+  const synced = syncWeekly(s, now);
+  if (weeklyEvent(now).metric !== metric) return synced;
+  return { ...synced, weekly: { ...synced.weekly, progress: synced.weekly.progress + amount } };
+}
+
+/** How many milestones are reached and still waiting to be claimed. */
+export function weeklyClaimable(s: Save, now: number): number {
+  const synced = syncWeekly(s, now);
+  const def = weeklyEvent(now);
+  return def.targets.filter((t, i) => synced.weekly.progress >= t && !synced.weekly.claimed[i]).length;
+}
+
+export function weeklyReached(s: Save, now: number): number {
+  const synced = syncWeekly(s, now);
+  return weeklyEvent(now).targets.filter((t) => synced.weekly.progress >= t).length;
+}
+
+export function claimWeekly(s: Save, tier: number, now: number, rng: () => number = Math.random): { save: Save; parts: string[]; crate: CrateResult | null } | null {
+  const synced = syncWeekly(s, now);
+  const def = weeklyEvent(now);
+  if (tier < 0 || tier > 2 || synced.weekly.progress < def.targets[tier] || synced.weekly.claimed[tier]) return null;
+  const reward = WEEKLY_REWARDS[tier];
+  const claimed = synced.weekly.claimed.slice();
+  claimed[tier] = true;
+  const base = { ...synced, weekly: { ...synced.weekly, claimed } };
+  const r = applyReward(base, { gems: reward.gems, boostMinutes: reward.boostMinutes }, now);
+  const crate = reward.crate ? rollCrate(r.save, "gilded", rng) : null;
+  return { save: crate ? crate.save : r.save, parts: r.parts, crate };
+}
+
 /** Starts a fresh festival wallet when a new festival begins. */
 export function syncEvent(s: Save, now: number): Save {
   const ev = currentEvent(now);
@@ -98,6 +143,7 @@ export function syncEvent(s: Save, now: number): Save {
 export function tick(s: Save, dt: number, now: number): Save {
   const gained = derive(s, now).cps * dt;
   let next = { ...earn(syncEvent(s, now), gained), lastSeen: now };
+  next = addWeekly(next, "minutes", dt / 60, now);
   if (currentEvent(now)) {
     const acc = next.event.timeAcc + dt;
     const t = Math.floor(acc / TOKEN_EVERY_SECONDS);
@@ -109,6 +155,7 @@ export function tick(s: Save, dt: number, now: number): Save {
 export function click(s: Save, now: number): { save: Save; gained: number } {
   const gained = derive(s, now).click;
   let next = { ...earn(syncEvent(s, now), gained), clicks: s.clicks + 1 };
+  next = addWeekly(next, "clicks", 1, now);
   if (currentEvent(now)) {
     const acc = next.event.clickAcc + 1;
     const t = Math.floor(acc / TOKEN_PER_CLICKS);
@@ -155,14 +202,14 @@ export function maxAffordable(s: Save, i: number): number {
   return n;
 }
 
-export function buyGen(s: Save, i: number, qty: number | "max"): Save | null {
+export function buyGen(s: Save, i: number, qty: number | "max", now: number = Date.now()): Save | null {
   const n = qty === "max" ? maxAffordable(s, i) : qty;
   if (n < 1) return null;
   const cost = genCost(i, s.gens[i], n);
   if (cost > s.pages) return null;
   const gens = s.gens.slice();
   gens[i] += n;
-  return { ...s, pages: s.pages - cost, gens };
+  return addWeekly({ ...s, pages: s.pages - cost, gens }, "staff", n, now);
 }
 
 export function buyUpgrade(s: Save, id: string): Save | null {
@@ -174,8 +221,21 @@ export function buyUpgrade(s: Save, id: string): Save | null {
 // ---------- crates ----------
 export interface CrateResult { save: Save; bookId: string; isNew: boolean; copies: number }
 
-export function openCrate(s: Save, crateId: "plain" | "gilded", rng: () => number = Math.random): CrateResult | null {
+/** Picks a book for a crate that has already been paid for (or is a free reward). */
+function rollCrate(s: Save, crateId: "plain" | "gilded", rng: () => number): CrateResult {
   const crate = CRATES.find((c) => c.id === crateId)!;
+  const total = RARITY_ORDER.reduce((a, r) => a + crate.weights[r], 0);
+  let roll = rng() * total;
+  let rarity = RARITY_ORDER[0];
+  for (const r of RARITY_ORDER) { roll -= crate.weights[r]; if (roll < 0) { rarity = r; break; } }
+  if (crate.weights[rarity] === 0) rarity = RARITY_ORDER.find((r) => crate.weights[r] > 0)!;
+  const pool = BOOKS.filter((b) => b.rarity === rarity);
+  const book = pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))];
+  const copies = (s.books[book.id] ?? 0) + 1;
+  return { save: { ...s, books: { ...s.books, [book.id]: copies }, opened: s.opened + 1 }, bookId: book.id, isNew: copies === 1, copies };
+}
+
+export function openCrate(s: Save, crateId: "plain" | "gilded", rng: () => number = Math.random, now: number = Date.now()): CrateResult | null {
   let next = s;
   if (crateId === "plain") {
     const cost = plainCrateCost(s.opened);
@@ -185,15 +245,8 @@ export function openCrate(s: Save, crateId: "plain" | "gilded", rng: () => numbe
     if (s.gems < GILDED_GEM_COST) return null;
     next = { ...s, gems: s.gems - GILDED_GEM_COST };
   }
-  const total = RARITY_ORDER.reduce((a, r) => a + crate.weights[r], 0);
-  let roll = rng() * total;
-  let rarity = RARITY_ORDER[0];
-  for (const r of RARITY_ORDER) { roll -= crate.weights[r]; if (roll < 0) { rarity = r; break; } }
-  if (crate.weights[rarity] === 0) rarity = RARITY_ORDER.find((r) => crate.weights[r] > 0)!;
-  const pool = BOOKS.filter((b) => b.rarity === rarity);
-  const book = pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))];
-  const copies = (s.books[book.id] ?? 0) + 1;
-  return { save: { ...next, books: { ...next.books, [book.id]: copies }, opened: next.opened + 1 }, bookId: book.id, isNew: copies === 1, copies };
+  const r = rollCrate(next, crateId, rng);
+  return { ...r, save: addWeekly(r.save, "crates", 1, now) };
 }
 
 // ---------- boosts ----------

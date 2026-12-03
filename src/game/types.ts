@@ -18,6 +18,7 @@ export interface Save {
   daily: { last: string; streak: number };
   lastSeen: number; // epoch ms
   event: { key: string; tokens: number; gift: string; clickAcc: number; timeAcc: number }; // current festival progress
+  weekly: { key: string; progress: number; claimed: boolean[] }; // this week's library event
   sound: boolean;
   created: number;
 }

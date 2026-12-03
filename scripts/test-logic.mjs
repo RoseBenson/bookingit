@@ -387,4 +387,99 @@ test("the goal guide walks a new player through the game", () => {
   assert.equal(g.nextGoal({ ...s, editions: 1 }).id, "collect");
 });
 
+// ---------- the weekly library event ----------
+console.log("weekly event");
+/** A Wednesday noon in a week whose goal is the given kind. */
+const weekWith = (metric) => {
+  for (let day = 5; day < 5 + 7 * 12; day += 7) {
+    const at = D(2026, 1, day + 2); // Wednesday
+    if (g.weeklyEvent(at).metric === metric) return at;
+  }
+  throw new Error("no week for " + metric);
+};
+test("a week runs Monday to Sunday in local time", () => {
+  assert.equal(g.weekKey(D(2026, 12, 3)), "2026-11-30"); // a Thursday
+  assert.equal(g.weekKey(D(2026, 11, 30, 0, 0, 0)), "2026-11-30"); // Monday at midnight starts the new week
+  assert.equal(g.weekKey(D(2026, 11, 29, 23, 59, 59)), "2026-11-23"); // Sunday night still belongs to the old one
+  assert.equal(g.weekEnd(D(2026, 12, 3)), D(2026, 12, 7, 0, 0, 0));
+  assert.equal(g.weekKey(D(2027, 1, 2)), "2026-12-28"); // a week that spans new year
+});
+test("the goal is the same all week and changes every Monday", () => {
+  const mon = D(2026, 12, 7, 0, 0, 0);
+  assert.equal(g.weeklyEvent(D(2026, 12, 7, 9)).id, g.weeklyEvent(D(2026, 12, 13, 23, 59)).id);
+  assert.notEqual(g.weeklyEvent(mon).id, g.weeklyEvent(mon - 1000).id);
+  const seen = new Set();
+  for (let w = 0; w < 4; w++) seen.add(g.weeklyEvent(D(2026, 3, 2 + 7 * w, 12)).id);
+  assert.equal(seen.size, g.WEEKLY.length); // every goal comes round
+});
+test("only the actions that match this week's goal count", () => {
+  const reads = weekWith("clicks"), staff = weekWith("staff"), crates = weekWith("crates"), minutes = weekWith("minutes");
+  let s = g.click(g.newSave(0), reads).save;
+  assert.equal(s.weekly.progress, 1);
+  assert.equal(g.click(g.newSave(0), staff).save.weekly.progress, 0); // wrong week for reads
+  const rich = { ...g.newSave(0), pages: 1e6 };
+  assert.equal(g.buyGen(rich, 0, 5, staff).weekly.progress, 5);
+  assert.equal(g.buyGen(rich, 0, 5, reads).weekly.progress, 0);
+  assert.equal(g.openCrate(rich, "plain", () => 0, crates).save.weekly.progress, 1);
+  assert.equal(g.openCrate(rich, "plain", () => 0, reads).save.weekly.progress, 0);
+  const t6 = g.tick(g.newSave(0), 3, minutes);
+  assert.ok(Math.abs(t6.weekly.progress - 3 / 60) < 1e-9);
+  assert.equal(g.tick(g.newSave(0), 3, reads).weekly.progress, 0);
+});
+test("progress starts over when a new week begins", () => {
+  const reads = weekWith("clicks");
+  let s = { ...g.newSave(0), weekly: { key: g.weekKey(reads), progress: 900, claimed: [true, false, false] } };
+  assert.equal(g.click(s, reads).save.weekly.progress, 901);
+  const nextWeek = reads + 7 * 864e5;
+  const fresh = g.syncWeekly(s, nextWeek);
+  assert.equal(fresh.weekly.progress, 0);
+  assert.deepEqual(fresh.weekly.claimed, [false, false, false]);
+});
+test("milestones pay out once, in order, and only when reached", () => {
+  const at = weekWith("clicks");
+  const [a, b, c] = g.weeklyEvent(at).targets;
+  const base = { ...g.newSave(0), weekly: { key: g.weekKey(at), progress: 0, claimed: [false, false, false] } };
+  assert.equal(g.claimWeekly(base, 0, at), null); // not reached
+  const s1 = { ...base, weekly: { ...base.weekly, progress: a } };
+  assert.equal(g.weeklyClaimable(s1, at), 1);
+  const r1 = g.claimWeekly(s1, 0, at);
+  assert.equal(r1.save.gems, 15);
+  assert.equal(g.claimWeekly(r1.save, 0, at), null); // once only
+  assert.equal(g.weeklyClaimable(r1.save, at), 0);
+  const s2 = { ...r1.save, weekly: { ...r1.save.weekly, progress: b } };
+  const r2 = g.claimWeekly(s2, 1, at);
+  assert.equal(r2.save.gems, 45);
+  assert.equal(r2.save.boostUntil, at + 20 * 60000);
+  assert.equal(g.claimWeekly(s2, 2, at), null); // third not reached yet
+  assert.equal(g.claimWeekly(s2, 3, at), null); // no such tier
+  assert.equal(g.claimWeekly(s2, -1, at), null);
+  const s3 = { ...r2.save, weekly: { ...r2.save.weekly, progress: c } };
+  const r3 = g.claimWeekly(s3, 2, at, () => 0.5);
+  assert.equal(r3.save.gems, 105); // 15 + 30 + 60
+  assert.ok(r3.crate, "the top reward includes a free crate");
+  assert.notEqual(g.bookById(r3.crate.bookId).rarity, "common"); // Gilded Reliquaries never hold commons
+  assert.equal(r3.save.books[r3.crate.bookId], 1);
+  assert.equal(r3.save.opened, 1);
+});
+test("an unclaimed reward does not carry into next week", () => {
+  const at = weekWith("clicks");
+  const [a] = g.weeklyEvent(at).targets;
+  const s = { ...g.newSave(0), weekly: { key: g.weekKey(at), progress: a, claimed: [false, false, false] } };
+  assert.equal(g.weeklyClaimable(s, at), 1);
+  assert.equal(g.weeklyClaimable(s, at + 7 * 864e5), 0);
+});
+test("weekly progress survives saving, and bad data is repaired", () => {
+  const at = weekWith("clicks");
+  const s = { ...g.newSave(0), weekly: { key: g.weekKey(at), progress: 321, claimed: [true, false, true] } };
+  assert.deepEqual(g.parseSave(JSON.stringify(s), 0).weekly, s.weekly);
+  const bad = g.parseSave(JSON.stringify({ weekly: { key: 5, progress: "lots", claimed: ["yes", 1] } }), 0);
+  assert.deepEqual(bad.weekly, { key: "", progress: 0, claimed: [false, false, false] });
+});
+test("the new codes work", () => {
+  assert.equal(g.redeem(g.newSave(0), "nightshift", NOW).save.gems, 20);
+  assert.equal(g.redeem({ ...g.newSave(0), gens: [0, 100, 0, 0, 0, 0, 0, 0] }, "INKWELL", NOW).ok, true);
+  assert.equal(g.redeem(g.newSave(0), "plottwist", NOW).save.boostUntil, NOW + 20 * 60000);
+  assert.equal(g.redeem(g.newSave(0), "bookish", NOW).save.gems, 15);
+});
+
 console.log(`\n${passed} tests passed${process.exitCode ? ", some FAILED" : ""}`);

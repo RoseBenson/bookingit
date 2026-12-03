@@ -168,3 +168,43 @@ export function rushStatus(now: number): { active: boolean; seconds: number } {
 
 /** A past festival's code, so it can say "expired" instead of "doesn't exist". */
 export const eventByCode = (code: string) => EVENTS.find((e) => e.code === code);
+
+// ---------- the weekly library event ----------
+// A new goal begins every Monday (local time), so there is always something to chase this week.
+
+export type WeeklyMetric = "clicks" | "staff" | "crates" | "minutes";
+export interface WeeklyDef { id: string; name: string; flavour: string; metric: WeeklyMetric; unit: string; targets: [number, number, number] }
+
+export const WEEKLY: WeeklyDef[] = [
+  { id: "catalogue", name: "The Great Cataloguing", flavour: "Every shelf needs a label, and every label needs a reader.", metric: "clicks", unit: "pages read", targets: [1000, 3000, 7000] },
+  { id: "overdue", name: "Overdue Notices", flavour: "Hire enough staff and nobody gets away with a late return.", metric: "staff", unit: "staff hired", targets: [25, 75, 150] },
+  { id: "restricted", name: "The Restricted Section", flavour: "Crates keep arriving from the back room. Do not ask from where.", metric: "crates", unit: "crates opened", targets: [4, 10, 20] },
+  { id: "silent", name: "Silent Study Week", flavour: "Keep the doors open and the lamps lit. Keep reading.", metric: "minutes", unit: "minutes in the library", targets: [20, 60, 120] },
+];
+
+export interface WeeklyReward { gems: number; boostMinutes?: number; crate?: boolean; text: string }
+export const WEEKLY_REWARDS: [WeeklyReward, WeeklyReward, WeeklyReward] = [
+  { gems: 15, text: "15 gems" },
+  { gems: 30, boostMinutes: 20, text: "30 gems and 20 minutes of 2x pages" },
+  { gems: 60, crate: true, text: "60 gems and a free Gilded Reliquary" },
+];
+
+/** Local midnight at the start of this week's Monday. */
+export function weekStart(now: number): number {
+  const d = new Date(now);
+  const sinceMonday = (d.getDay() + 6) % 7;
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - sinceMonday).getTime();
+}
+export function weekEnd(now: number): number {
+  const d = new Date(weekStart(now));
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7).getTime();
+}
+export function weekKey(now: number): string {
+  const d = new Date(weekStart(now));
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+export function weeklyEvent(now: number): WeeklyDef {
+  const d = new Date(weekStart(now));
+  const dayNumber = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+  return WEEKLY[Math.floor(dayNumber / 7) % WEEKLY.length];
+}

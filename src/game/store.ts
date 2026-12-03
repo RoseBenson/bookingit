@@ -1,6 +1,6 @@
 import { BOOKS, type Ach } from "./data";
 import * as E from "./engine";
-import { EVENTS, currentEvent, live, nextEvent, rushStatus, type ActiveEvent, type GameEvent } from "./events";
+import { EVENTS, WEEKLY_REWARDS, currentEvent, live, nextEvent, rushStatus, weekEnd, weeklyEvent, type ActiveEvent, type GameEvent, type WeeklyDef } from "./events";
 import { play } from "./sfx";
 import type { Derived, Save } from "./types";
 
@@ -20,6 +20,7 @@ export interface Snapshot {
   ev: ActiveEvent | null;
   next: { def: GameEvent; startsAt: number } | null;
   rush: { active: boolean; seconds: number };
+  week: { def: WeeklyDef; endsAt: number };
   preview: string | null; // set when a festival or the Rush is being previewed from the link
   intro: boolean;
 }
@@ -69,7 +70,8 @@ class Game {
   private makeSnap(now: number): Snapshot {
     return {
       s: this.s, d: E.derive(this.s, now), now, toasts: this.toasts, reveal: this.reveal, welcome: this.welcome,
-      ev: currentEvent(now), next: nextEvent(now), rush: rushStatus(now), preview: this.preview, intro: this.intro,
+      ev: currentEvent(now), next: nextEvent(now), rush: rushStatus(now), week: { def: weeklyEvent(now), endsAt: weekEnd(now) },
+      preview: this.preview, intro: this.intro,
     };
   }
   private commit(s: Save, now = Date.now()) {
@@ -91,10 +93,19 @@ class Game {
   }
   private sfx(kind: Parameters<typeof play>[0]) { if (this.s.sound) play(kind); }
 
+  /** Tells the player the moment a weekly milestone is reached. */
+  private weeklyCheck(prev: Save, next: Save, now: number) {
+    if (E.weeklyReached(next, now) > E.weeklyReached(prev, now)) {
+      this.toast("Weekly milestone reached! Claim your reward in the Quests tab.", "good");
+      this.sfx("achieve");
+    }
+  }
+
   // ---------- loop ----------
   tick(dt: number, now = Date.now()) {
     const keyBefore = this.s.event.key;
     let s = E.tick(this.s, Math.min(dt, 5), now);
+    this.weeklyCheck(this.s, s, now);
 
     // live moments: a festival begins, the Reading Rush starts
     if (s.event.key !== keyBefore) {
@@ -145,6 +156,7 @@ class Game {
   // ---------- actions ----------
   click(): number {
     const r = E.click(this.s, Date.now());
+    this.weeklyCheck(this.s, r.save, Date.now());
     this.commit(r.save);
     this.sfx("click");
     return r.gained;
@@ -153,6 +165,7 @@ class Game {
   buyGen(i: number, qty: number | "max") {
     const n = E.buyGen(this.s, i, qty);
     if (!n) { this.sfx("error"); return false; }
+    this.weeklyCheck(this.s, n, Date.now());
     this.commit(n);
     this.sfx("buy");
     return true;
@@ -170,6 +183,7 @@ class Game {
     const r = E.openCrate(this.s, id);
     if (!r) { this.sfx("error"); this.toast(id === "plain" ? "Not enough pages for a crate." : "Not enough gems for a Gilded Reliquary.", "bad"); return; }
     this.reveal = { bookId: r.bookId, isNew: r.isNew, copies: r.copies, crate: id };
+    this.weeklyCheck(this.s, r.save, Date.now());
     this.commit(r.save);
     const rarity = BOOKS.find((b) => b.id === r.bookId)!.rarity;
     this.sfx(rarity === "legendary" || rarity === "epic" ? "jackpot" : "crate");
@@ -203,6 +217,16 @@ class Game {
     this.commit(r.save);
     this.toast(`Daily reward: ${r.gems} gems and ${Math.floor(r.pages).toLocaleString()} pages`, "good");
     this.sfx("code");
+  }
+
+  claimWeekly(tier: number) {
+    const now = Date.now();
+    const r = E.claimWeekly(this.s, tier, now);
+    if (!r) { this.sfx("error"); return; }
+    if (r.crate) this.reveal = { bookId: r.crate.bookId, isNew: r.crate.isNew, copies: r.crate.copies, crate: "gilded" };
+    this.commit(r.save, now);
+    this.toast(`Weekly reward claimed: ${WEEKLY_REWARDS[tier].text}`, "good");
+    this.sfx(r.crate ? "jackpot" : "code");
   }
 
   // ---------- festival ----------
