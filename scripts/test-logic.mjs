@@ -588,7 +588,7 @@ test("streak info: alive after yesterday, broken after a gap", () => {
 // ---------- the story ----------
 console.log("story");
 test("chapters are in order, open with more lifetime pages, and the first is open from the start", () => {
-  assert.equal(g.CHAPTERS.length, 10);
+  assert.equal(g.CHAPTERS.length, 16);
   g.CHAPTERS.forEach((c, i) => {
     assert.equal(c.id, i + 1);
     assert.ok(c.title && c.teaser && c.text.length >= 2 && c.text.every((p) => p.length > 40), "chapter " + c.id + " has text");
@@ -597,7 +597,7 @@ test("chapters are in order, open with more lifetime pages, and the first is ope
   assert.equal(g.storyUnlocked(g.newSave(0)), 1);
   assert.equal(g.storyUnlocked({ ...g.newSave(0), lifePages: 300 }), 2);
   assert.equal(g.storyUnlocked({ ...g.newSave(0), lifePages: 299 }), 1);
-  assert.equal(g.storyUnlocked({ ...g.newSave(0), lifePages: 1e15 }), 10);
+  assert.equal(g.storyUnlocked({ ...g.newSave(0), lifePages: 1e20 }), 16);
 });
 test("reading a chapter pays its gems once and moves on to the next", () => {
   let s = { ...g.newSave(0), lifePages: 400 };
@@ -618,7 +618,7 @@ test("a new edition does not take chapters away, and progress survives saving", 
   assert.ok(g.storyUnlocked(s) >= 6, "lifetime pages are kept");
   s = { ...s, story: { read: 4 } };
   assert.equal(g.parseSave(JSON.stringify(s), 0).story.read, 4);
-  assert.equal(g.parseSave(JSON.stringify({ story: { read: 999 } }), 0).story.read, 10);
+  assert.equal(g.parseSave(JSON.stringify({ story: { read: 999 } }), 0).story.read, 16);
   assert.equal(g.parseSave(JSON.stringify({ story: { read: "x" } }), 0).story.read, 0);
   assert.equal(g.parseSave("{}", 0).story.read, 0); // saves from before the story
 });

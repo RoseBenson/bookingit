@@ -93,7 +93,62 @@ export const CHAPTERS: Chapter[] = [
       "Cassian is already putting up a sign: LIBRARY CARDS, FREE FOR EVERYONE. At the bottom someone has added, in slanted handwriting: \"Well read, Keeper.\"",
       "The door in the east wall closes quietly behind you. The first chapter is over. The Archive, however, has a lot of shelves left, and it has started whispering about a sequel.",
     ],
-    teaser: "More chapters are coming. Keep reading.",
+    teaser: "The sign on the door has a second line now, in handwriting you do not recognise: \"Book Two begins when you are ready.\"",
+  },
+  {
+    id: 11, title: "Open Doors", at: 300_000_000_000, gems: 8,
+    text: [
+      "A free library turns out to be a very loud library. By October there is a queue down Quill Street, a toddler story hour in the Closed Stacks, and a retired sailor who reads aloud to the ivy. Wren has a clipboard now. She hates the clipboard. She also never puts it down.",
+      "Cassian runs the Society's old vault as a lost-property desk for abandoned stories. \"People bring them in,\" he says, holding up a half-finished poem written on a bus ticket. \"They just want someone to look after the ending.\"",
+      "You are good at this, you realise. Not the magic. The part where a nervous person walks in, and you find them the right book.",
+    ],
+    teaser: "On Friday, a stranger returns a book that was never borrowed. It is warm to the touch, and it has your handwriting inside.",
+  },
+  {
+    id: 12, title: "The Returned Book", at: 3_000_000_000_000, gems: 8,
+    text: [
+      "The book is a diary. Your diary, in your handwriting, with dates that have not happened yet. The first entry is tomorrow. It says: \"Do not trust the nice new librarian.\"",
+      "The nice new librarian arrived on Monday. Her name is Ms Ashgrove. She brings biscuits and knows where everything is, including things you have never shown anyone. Wren will not stand in the same room as her.",
+      "\"She is not lying,\" Wren says, very quietly. \"That's what frightens me. Every sentence she has told us is true.\"",
+    ],
+    teaser: "Ms Ashgrove has been shelving books at night. The books she shelves do not have any words in them.",
+  },
+  {
+    id: 13, title: "The Unwritten Wing", at: 30_000_000_000_000, gems: 10,
+    text: [
+      "Ms Ashgrove does not deny it. She leads you down a corridor that was not on the map and opens a door on a wing made of blank books, thousands of them, each bound in the pale grey of an unspent sentence.",
+      "\"I am an editor,\" she says. \"Not an enemy. Every library needs someone to say no. Stories left to grow wild get cruel and long. I trim them. I keep the good ones small and safe, so nobody gets lost.\"",
+      "It is a kind speech. It is the kindest argument you have ever heard for never letting a story end badly, or end at all.",
+    ],
+    teaser: "Wren is missing. Her lanyard is on the desk, and her name on it is slowly being erased.",
+  },
+  {
+    id: 14, title: "Erasure", at: 300_000_000_000_000, gems: 10,
+    text: [
+      "You find Wren in the Unwritten Wing, sitting very still on a shelf, getting fainter by the minute. Ms Ashgrove has not hurt her. She has simply stopped writing her. \"A character with no scenes is only a rumour,\" she says. \"I am sorry. It is the editing.\"",
+      "Cassian wants to storm the desk. You do something harder. You sit down beside Wren and read her out loud. Every scene you remember: the returns trolley, the staff meeting with no speaking, the laundromat, the night she said you could do it.",
+      "Colour comes back into her sleeves first. Then her boots. Then, furious and half laughing: \"Stop narrating, it is embarrassing. Keep going.\"",
+    ],
+    teaser: "Ms Ashgrove watches you read, and for the first time she does not look sure of herself.",
+  },
+  {
+    id: 15, title: "The Editor's Pen", at: 3_000_000_000_000_000, gems: 12,
+    text: [
+      "\"I was a keeper once,\" Ms Ashgrove says at last, and her voice is smaller. \"A long time before your great-aunt. I loved a story so much I could not bear for it to end, so I stopped it. Then I stopped the next one. It gets easier. That is what is terrible about it.\"",
+      "She sets her red pen on the desk. It has been worn down to a stub. \"I do not know how to stop. Will you teach me how to let a book be finished?\"",
+      "You have been a reader, a keeper and a librarian. It turns out the last job is the hardest: forgiving someone who was only trying to keep things safe.",
+    ],
+    teaser: "The blank books in the Unwritten Wing are beginning to fill with words. Nobody wrote them yet. They are writing themselves.",
+  },
+  {
+    id: 16, title: "Book Two", at: 30_000_000_000_000_000, gems: 20,
+    text: [
+      "By spring, the Unwritten Wing is the busiest room in the Archive. Children dictate their first stories to Ms Ashgrove, who has swapped the red pen for a green one and edits only to say, \"Yes. And then?\" Wren runs the tours. Cassian has stopped pretending he is not a librarian.",
+      "The first keeper never reappears. She does not need to. On the last page of the guestbook, in slanted handwriting, a new line appears each morning, and each one is a little more ordinary: \"Lovely shelves.\" \"Tell the cat I said hi.\" \"Proud of you.\"",
+      "You pin the brass key above the desk where everyone can see it. Outside, Quill Street is bright with lamps, and the ivy has finally let go of the wall.",
+      "This is the end of the story, or the beginning of the next one. The Archive is open late. There is always one more book.",
+    ],
+    teaser: "That is the whole story so far. The shelves are still growing, and so is your library.",
   },
 ];
 

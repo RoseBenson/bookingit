@@ -20,7 +20,7 @@ The game follows your own clock and calendar, so it feels alive without a server
 - **Weekly library event.** A new goal every Monday (read pages, hire staff, open crates, or time in the library) with three milestones. The last pays 60 gems and a free Gilded Reliquary.
 - **Installable and offline.** A web app manifest and a small service worker let visitors add the game to a home screen or desktop, and it opens without a connection after the first visit. Settings has an Install button, with instructions on iPhone.
 - **Shelves.** 36 books to collect, grouped into nine themed shelves of four. Completing a shelf adds a permanent pages bonus (+6%, or +15% for the Legendary shelf).
-- **A story.** Ten chapters about the Hollow Archive, its ghost-librarian Wren and the Society of Closed Books. Chapters open as lifetime pages grow and pay gems when read.
+- **A story.** Sixteen chapters (two books) about the Hollow Archive, its ghost-librarian Wren and the Society of Closed Books. Chapters open as lifetime pages grow and pay gems when read.
 - **Daily quests.** Three small goals that change at midnight, with a bonus for finishing all three. A "Coming up" list shows the next Reading Rush, daily reset, weekly event and festival, and the tab title flags rewards that are waiting.
 - **Daily rewards** on a seven-day streak, and offline earnings at half speed for up to two hours.
 
