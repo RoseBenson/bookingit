@@ -10,7 +10,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dir = mkdtempSync(join(tmpdir(), "bookworm-"));
 const out = join(dir, "game.mjs");
 await build({
-  stdin: { contents: `export * from "./src/game/engine"; export * from "./src/game/data"; export * from "./src/game/events"; export * from "./src/game/moods";`, resolveDir: root, loader: "ts" },
+  stdin: { contents: `export * from "./src/game/engine"; export * from "./src/game/data"; export * from "./src/game/events"; export * from "./src/game/moods"; export * from "./src/game/quests";`, resolveDir: root, loader: "ts" },
   bundle: true, format: "esm", platform: "node", outfile: out, logLevel: "error",
 });
 const g = await import(pathToFileURL(out).href);
@@ -517,6 +517,72 @@ test("ambient settings default to off, survive saving, and bad values are repair
   assert.deepEqual(bad, { on: false, volume: 1, mood: "auto" });
   assert.equal(g.parseSave(JSON.stringify({ ambient: { volume: -3 } }), 0).ambient.volume, 0);
   assert.equal(g.parseSave("{}", 0).ambient.mood, "auto"); // saves from before this feature
+});
+
+// ---------- daily quests and streaks ----------
+console.log("daily quests and streaks");
+const Q1 = D(2026, 6, 10, 12), Q2 = D(2026, 6, 11, 12);
+test("quests are three different kinds, the same all day, and change by date", () => {
+  const a = g.dailyQuests("2026-06-10");
+  assert.equal(a.length, 3);
+  assert.equal(new Set(a.map((q) => q.metric)).size, 3);
+  assert.deepEqual(g.dailyQuests("2026-06-10"), a);
+  const days = new Set(Array.from({ length: 30 }, (_, i) => JSON.stringify(g.dailyQuests("2026-07-" + String(i + 1).padStart(2, "0")))));
+  assert.ok(days.size > 10, "quests should vary from day to day");
+});
+test("every kind of action is counted", () => {
+  let s = g.newSave(Q1);
+  s = g.click(s, Q1).save;
+  s = g.tick(s, 60, Q1);
+  s = g.buyGen({ ...s, pages: 1e9 }, 0, 2, Q1);
+  s = g.openCrate({ ...s, pages: 1e9 }, "plain", () => 0.1, Q1).save;
+  assert.deepEqual([s.quest.clicks, Math.round(s.quest.minutes), s.quest.staff, s.quest.crates], [1, 1, 2, 1]);
+});
+test("a finished quest can be claimed once, an unfinished one cannot", () => {
+  const def = g.dailyQuests("2026-06-10")[0];
+  let s = g.syncQuests(g.newSave(Q1), Q1);
+  assert.equal(g.questState(s, Q1).done[0], false);
+  s = { ...s, quest: { ...s.quest, [def.metric]: def.target - 1 } };
+  assert.equal(g.questState(s, Q1).done[0], false);
+  s = { ...s, quest: { ...s.quest, [def.metric]: def.target } };
+  assert.equal(g.questState(s, Q1).done[0], true);
+  assert.equal(g.questsClaimable(s, Q1), 1);
+  const r = g.claimQuest(s, 0, Q1);
+  assert.ok(r && r.save.gems === 2);
+  assert.equal(g.claimQuest(r.save, 0, Q1), null, "no double claim");
+  assert.equal(g.claimQuest(s, 1, Q1), null, "unfinished quest can't be claimed");
+  assert.equal(g.claimQuest(s, 3, Q1), null);
+});
+test("the bonus needs all three quests claimed, and pays once", () => {
+  let s = g.syncQuests(g.newSave(Q1), Q1);
+  s = { ...s, quest: { ...s.quest, clicks: 1e4, staff: 1e4, crates: 1e4, minutes: 1e4 } };
+  assert.equal(g.claimQuestBonus(s, Q1), null);
+  for (let i = 0; i < 3; i++) s = g.claimQuest(s, i, Q1).save;
+  assert.equal(g.questsClaimable(s, Q1), 1);
+  const b = g.claimQuestBonus(s, Q1);
+  assert.ok(b && b.save.gems === s.gems + g.QUEST_BONUS.gems && b.save.boostUntil > Q1);
+  assert.equal(g.claimQuestBonus(b.save, Q1), null);
+});
+test("progress starts over on a new day", () => {
+  let s = g.click(g.newSave(Q1), Q1).save;
+  assert.equal(s.quest.clicks, 1);
+  s = g.click(s, Q2).save;
+  assert.equal(s.quest.clicks, 1);
+  assert.equal(s.quest.day, "2026-06-11");
+});
+test("quest progress survives saving, and old saves without it still load", () => {
+  const s = g.click(g.newSave(Q1), Q1).save;
+  assert.equal(g.parseSave(JSON.stringify(s), Q1).quest.clicks, 1);
+  const old = JSON.parse(JSON.stringify(g.newSave(Q1))); delete old.quest;
+  assert.deepEqual(g.parseSave(JSON.stringify(old), Q1).quest.claimed, [false, false, false]);
+});
+test("streak info: alive after yesterday, broken after a gap", () => {
+  let s = g.newSave(Q1);
+  assert.deepEqual(g.streakInfo(s, "2026-06-10"), { days: 0, claimedToday: false, alive: false });
+  s = g.claimDaily(s, "2026-06-10", Q1).save;
+  assert.deepEqual(g.streakInfo(s, "2026-06-10"), { days: 1, claimedToday: true, alive: true });
+  assert.deepEqual(g.streakInfo(s, "2026-06-11"), { days: 1, claimedToday: false, alive: true });
+  assert.deepEqual(g.streakInfo(s, "2026-06-13"), { days: 0, claimedToday: false, alive: false });
 });
 
 console.log(`\n${passed} tests passed${process.exitCode ? ", some FAILED" : ""}`);

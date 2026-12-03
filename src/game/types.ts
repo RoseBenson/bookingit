@@ -16,6 +16,8 @@ export interface Save {
   ach: string[]; // unlocked achievement ids
   boostUntil: number; // epoch ms: 2x pages until then
   daily: { last: string; streak: number };
+  /** Today's quest progress; starts over when the date changes. */
+  quest: { day: string; clicks: number; staff: number; crates: number; minutes: number; claimed: boolean[]; bonus: boolean };
   lastSeen: number; // epoch ms
   event: { key: string; tokens: number; gift: string; clickAcc: number; timeAcc: number }; // current festival progress
   weekly: { key: string; progress: number; claimed: boolean[] }; // this week's library event

@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { EDITION_MIN_PAGES } from "./game/data";
-import { dailyStatus, eventGiftReady, nextGoal, todayKey, weeklyClaimable } from "./game/engine";
+import { dailyStatus, eventGiftReady, nextGoal, questsClaimable, todayKey, weeklyClaimable } from "./game/engine";
 import { fmt, fmtTime } from "./game/format";
 import { game } from "./game/store";
 import BookButton from "./ui/BookButton";
 import Codes from "./ui/Codes";
+import ComingUp from "./ui/ComingUp";
 import Edition from "./ui/Edition";
 import EventBanner from "./ui/EventBanner";
 import EventPanel from "./ui/EventPanel";
@@ -52,10 +53,16 @@ export default function App() {
     return () => { clearInterval(id); document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("beforeunload", onLeave); };
   }, []);
 
-  const boostLeft = Math.max(0, (s.boostUntil - now) / 1000);
+  // the tab title shows what is waiting, so a background tab can pull a player back
+  const waiting = (dailyStatus(s, todayKey()).canClaim ? 1 : 0) + questsClaimable(s, now) + weeklyClaimable(s, now);
+  useEffect(() => {
+    document.title = rush.active ? "Reading Rush is on! · Booking It" : waiting > 0 ? `(${waiting}) Rewards waiting · Booking It` : "Booking It";
+  }, [rush.active, waiting]);
+
+  const boostLeft =Math.max(0, (s.boostUntil - now) / 1000);
   const goal = nextGoal(s);
   const badges: Partial<Record<Tab, number>> = {
-    quests: (dailyStatus(s, todayKey()).canClaim ? 1 : 0) + weeklyClaimable(s, now),
+    quests: (dailyStatus(s, todayKey()).canClaim ? 1 : 0) + weeklyClaimable(s, now) + questsClaimable(s, now),
     edition: s.runPages >= EDITION_MIN_PAGES ? 1 : 0,
     festival: ev && eventGiftReady(s, todayKey(), now) ? 1 : 0,
   };
@@ -115,10 +122,7 @@ export default function App() {
             {mults.every((m) => !m.on) && <li className="none">No bonuses yet. Collect books to earn some.</li>}
           </ul>
 
-          <div className={"rush" + (rush.active ? " on" : "")}>
-            <Icon name="clock" size={16} />
-            {rush.active ? <span><b>Reading Rush!</b> 2x pages · {fmtTime(rush.seconds)} left</span> : <span>Next Reading Rush in {fmtTime(rush.seconds)}</span>}
-          </div>
+          <ComingUp snap={snap} onOpen={setTab} />
           {snap.mood.playing && <div className="nowplaying" aria-label={`Ambient sound: ${snap.mood.name}`}><span className="eq" aria-hidden><i /><i /><i /></span>{snap.mood.name}</div>}
           {boostLeft > 0 && <div className="boost-pill"><Icon name="bolt" size={16} /> Boost 2x · {fmtTime(boostLeft)}</div>}
         </section>

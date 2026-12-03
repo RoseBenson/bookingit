@@ -119,6 +119,10 @@ class Game {
       this.toast("Weekly milestone reached! Claim your reward in the Quests tab.", "good");
       this.sfx("achieve");
     }
+    if (E.questsDone(next, now) > E.questsDone(prev, now)) {
+      this.toast(E.questsDone(next, now) === 3 ? "All three daily quests done! Collect your rewards in the Quests tab." : "Daily quest complete! Collect it in the Quests tab.", "good");
+      this.sfx("achieve");
+    }
   }
 
   // ---------- loop ----------
@@ -238,6 +242,21 @@ class Game {
     this.commit(r.save);
     this.toast(`Daily reward: ${r.gems} gems and ${Math.floor(r.pages).toLocaleString()} pages`, "good");
     this.sfx("code");
+  }
+
+  claimQuest(i: number) {
+    const r = E.claimQuest(this.s, i, Date.now());
+    if (!r) { this.sfx("error"); return; }
+    this.commit(r.save);
+    this.toast(`Quest reward: ${r.parts.join(", ")}`, "good");
+    this.sfx("code");
+  }
+  claimQuestBonus() {
+    const r = E.claimQuestBonus(this.s, Date.now());
+    if (!r) { this.sfx("error"); return; }
+    this.commit(r.save);
+    this.toast(`Daily bonus: ${r.parts.join(", ")}`, "good");
+    this.sfx("jackpot");
   }
 
   claimWeekly(tier: number) {

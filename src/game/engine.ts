@@ -7,6 +7,7 @@ import {
   weeklyEvent, type WeeklyMetric,
 } from "./events";
 import { DEFAULT_AMBIENT, MOOD_IDS } from "./moods";
+import { QUEST_BONUS, QUEST_REWARD, dailyQuests, type QuestDef, type QuestMetric } from "./quests";
 import type { Derived, Reward, Save } from "./types";
 
 export const OFFLINE_CAP_SECONDS = 2 * 60 * 60;
@@ -19,6 +20,7 @@ export function newSave(now = Date.now()): Save {
     boostUntil: 0, daily: { last: "", streak: 0 }, lastSeen: now, sound: true, created: now,
     event: { key: "", tokens: 0, gift: "", clickAcc: 0, timeAcc: 0 },
     weekly: { key: "", progress: 0, claimed: [false, false, false] },
+    quest: { day: "", clicks: 0, staff: 0, crates: 0, minutes: 0, claimed: [false, false, false], bonus: false },
     ambient: { ...DEFAULT_AMBIENT },
   };
 }
@@ -49,6 +51,11 @@ export function parseSave(raw: string | null, now = Date.now()): Save {
         on: o.ambient?.on === true,
         volume: typeof o.ambient?.volume === "number" && isFinite(o.ambient.volume) ? Math.min(1, Math.max(0, o.ambient.volume)) : DEFAULT_AMBIENT.volume,
         mood: o.ambient?.mood === "auto" || MOOD_IDS.includes(o.ambient?.mood as never) ? (o.ambient!.mood as string) : "auto",
+      },
+      quest: {
+        day: typeof o.quest?.day === "string" ? o.quest.day : "",
+        clicks: num(o.quest?.clicks), staff: num(o.quest?.staff), crates: num(o.quest?.crates), minutes: num(o.quest?.minutes),
+        claimed: [0, 1, 2].map((i) => o.quest?.claimed?.[i] === true), bonus: o.quest?.bonus === true,
       },
       weekly: {
         key: typeof o.weekly?.key === "string" ? o.weekly.key : "", progress: num(o.weekly?.progress),
@@ -115,6 +122,65 @@ export function addWeekly(s: Save, metric: WeeklyMetric, amount: number, now: nu
   return { ...synced, weekly: { ...synced.weekly, progress: synced.weekly.progress + amount } };
 }
 
+// ---------- daily quests ----------
+const dayOf = (now: number) => todayKey(new Date(now));
+
+/** Starts clean quests when a new day begins. */
+export function syncQuests(s: Save, now: number): Save {
+  const day = dayOf(now);
+  return s.quest.day === day ? s : { ...s, quest: { day, clicks: 0, staff: 0, crates: 0, minutes: 0, claimed: [false, false, false], bonus: false } };
+}
+
+/** Counts an action towards both the weekly event and today's quests. */
+function track(s: Save, metric: QuestMetric, amount: number, now: number): Save {
+  const w = addWeekly(s, metric, amount, now);
+  const synced = syncQuests(w, now);
+  return { ...synced, quest: { ...synced.quest, [metric]: synced.quest[metric] + amount } };
+}
+
+export interface QuestState { defs: QuestDef[]; progress: number[]; done: boolean[]; claimed: boolean[]; bonus: boolean; allClaimed: boolean }
+
+export function questState(s: Save, now: number): QuestState {
+  const q = syncQuests(s, now).quest;
+  const defs = dailyQuests(dayOf(now));
+  const progress = defs.map((d) => Math.min(d.target, Math.floor(q[d.metric])));
+  const done = defs.map((d, i) => progress[i] >= d.target);
+  return { defs, progress, done, claimed: q.claimed, bonus: q.bonus, allClaimed: q.claimed.every(Boolean) };
+}
+
+/** Rewards waiting to be collected: finished quests plus the all-three bonus. */
+export function questsClaimable(s: Save, now: number): number {
+  const st = questState(s, now);
+  return st.done.filter((d, i) => d && !st.claimed[i]).length + (st.allClaimed && !st.bonus ? 1 : 0);
+}
+
+export function questsDone(s: Save, now: number): number {
+  return questState(s, now).done.filter(Boolean).length;
+}
+
+export function claimQuest(s: Save, i: number, now: number): { save: Save; parts: string[]; pages: number } | null {
+  const st = questState(s, now);
+  if (i < 0 || i > 2 || !st.done[i] || st.claimed[i]) return null;
+  const synced = syncQuests(s, now);
+  const claimed = synced.quest.claimed.slice();
+  claimed[i] = true;
+  return applyReward({ ...synced, quest: { ...synced.quest, claimed } }, { gems: QUEST_REWARD.gems, pagesMinutes: QUEST_REWARD.pagesMinutes, minPages: 50 }, now);
+}
+
+export function claimQuestBonus(s: Save, now: number): { save: Save; parts: string[]; pages: number } | null {
+  const st = questState(s, now);
+  if (!st.allClaimed || st.bonus) return null;
+  const synced = syncQuests(s, now);
+  return applyReward({ ...synced, quest: { ...synced.quest, bonus: true } }, { gems: QUEST_BONUS.gems, boostMinutes: QUEST_BONUS.boostMinutes }, now);
+}
+
+/** How many days in a row the player has claimed their daily reward, and whether it is still alive today. */
+export function streakInfo(s: Save, today: string): { days: number; claimedToday: boolean; alive: boolean } {
+  if (s.daily.last === today) return { days: s.daily.streak, claimedToday: true, alive: true };
+  const alive = isConsecutive(s, today);
+  return { days: alive ? s.daily.streak : 0, claimedToday: false, alive };
+}
+
 /** How many milestones are reached and still waiting to be claimed. */
 export function weeklyClaimable(s: Save, now: number): number {
   const synced = syncWeekly(s, now);
@@ -150,7 +216,7 @@ export function syncEvent(s: Save, now: number): Save {
 export function tick(s: Save, dt: number, now: number): Save {
   const gained = derive(s, now).cps * dt;
   let next = { ...earn(syncEvent(s, now), gained), lastSeen: now };
-  next = addWeekly(next, "minutes", dt / 60, now);
+  next = track(next, "minutes", dt / 60, now);
   if (currentEvent(now)) {
     const acc = next.event.timeAcc + dt;
     const t = Math.floor(acc / TOKEN_EVERY_SECONDS);
@@ -162,7 +228,7 @@ export function tick(s: Save, dt: number, now: number): Save {
 export function click(s: Save, now: number): { save: Save; gained: number } {
   const gained = derive(s, now).click;
   let next = { ...earn(syncEvent(s, now), gained), clicks: s.clicks + 1 };
-  next = addWeekly(next, "clicks", 1, now);
+  next = track(next, "clicks", 1, now);
   if (currentEvent(now)) {
     const acc = next.event.clickAcc + 1;
     const t = Math.floor(acc / TOKEN_PER_CLICKS);
@@ -216,7 +282,7 @@ export function buyGen(s: Save, i: number, qty: number | "max", now: number = Da
   if (cost > s.pages) return null;
   const gens = s.gens.slice();
   gens[i] += n;
-  return addWeekly({ ...s, pages: s.pages - cost, gens }, "staff", n, now);
+  return track({ ...s, pages: s.pages - cost, gens }, "staff", n, now);
 }
 
 export function buyUpgrade(s: Save, id: string): Save | null {
@@ -253,7 +319,7 @@ export function openCrate(s: Save, crateId: "plain" | "gilded", rng: () => numbe
     next = { ...s, gems: s.gems - GILDED_GEM_COST };
   }
   const r = rollCrate(next, crateId, rng);
-  return { ...r, save: addWeekly(r.save, "crates", 1, now) };
+  return { ...r, save: track(r.save, "crates", 1, now) };
 }
 
 // ---------- boosts ----------

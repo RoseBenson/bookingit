@@ -43,7 +43,8 @@ export default function Guide() {
           A new goal every Monday: read pages, hire staff, open crates or spend time in the library. Hit three milestones for gems, a boost, and finally 60 gems and a free Gilded Reliquary.
           Unclaimed rewards don't carry over, so claim them before the countdown ends.
         </dd></div>
-        <div><dt><Icon name="calendar" size={18} /> Daily reward</dt><dd>Claim once a day in the Quests tab. Come back on consecutive days to climb the seven-day track.</dd></div>
+        <div><dt><Icon name="trophy" size={18} /> Daily quests</dt><dd>Three small goals that change at midnight. Claim each for gems, then finish all three for a bonus. The Coming up list under the tome shows what is on and what is next.</dd></div>
+        <div><dt><Icon name="calendar" size={18} /> Daily reward</dt><dd>Claim once a day in the Quests tab. Come back on consecutive days to climb the seven-day track. Miss a day and the streak starts over.</dd></div>
         <div><dt><Icon name="music" size={18} /> Sound moods</dt><dd>
           Turn on ambient sound with the music button in the header. The soundscape follows the time of day (first light, the reading room, by the fire, midnight) and switches to its own
           sound for each festival. You can pick a mood yourself in Settings. It's off until you turn it on.
