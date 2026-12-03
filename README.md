@@ -1,27 +1,36 @@
-# Bookworm Tycoon
+# Booking It
 
-A cozy library tycoon in the style of Roblox "codes" games. Click the book, hire helpers, collect books from crates, and redeem codes for rewards. It runs entirely in your browser and saves your progress on your own device.
+A dark, library-themed idle game with the hooks of a Roblox "codes" game. You inherit a hundred-year-empty library: read pages, hire staff, open crates to collect books, redeem codes, and catch the seasonal festivals. It plays in your browser, has no accounts, and saves on your own device.
 
 ## How to play
 
-- **Read pages.** Click or tap the big book to earn pages.
-- **Hire helpers.** Spend pages on Bookworms, Page Turners, Librarians and more. They earn pages for you, and each one doubles in power at 10, 25, 50, 100 and 200 owned.
-- **Collect books.** Open crates to find 24 books across four rarities. Every book adds a permanent bonus, and duplicates make it stronger.
-- **Redeem codes.** Type codes in the Codes tab for free pages, gems and boosts. Some are active, some have expired, and a few secret ones are revealed by achievements.
-- **Claim daily rewards** on a seven-day streak, and unlock achievements for gems.
-- **Publish a New Edition.** Once you have earned a million pages, start over for a permanent bonus to everything. Your books, gems and achievements are kept.
-- **Keep earning while away.** Your library keeps reading at half speed for up to two hours.
+- **Read pages.** Tap the tome to earn pages. Pages are your money.
+- **Hire staff.** Apprentice Scribes, Night Readers, Secret Societies and more earn pages every second, even while you're away. Each role doubles at 10, 25, 50, 100 and 200 owned.
+- **Collect books.** Open crates to find 24 books across four rarities. Every book adds a permanent bonus to all pages.
+- **Redeem codes.** Free gems, boosts and pages. Some are active, some have expired, and a few secret ones are unlocked by achievements.
+- **Publish a New Edition.** After a million pages in one run, start over for a permanent bonus. Your books, gems and achievements are kept.
+- **A guide for new players.** A welcome screen explains the game, a "Your next step" card walks you through the first minutes, and the ? button opens the full guide.
+
+## Things that happen in real time
+
+The game follows your own clock and calendar, so it feels alive without a server.
+
+- **Reading Rush.** For the first 5 minutes of every hour, all pages are doubled.
+- **Seasonal festivals.** Seven festivals repeat every year (Winter Reading, Love Stories, Spring Book Fair, Summer Reading, Back to School, Spooky Season, Cozy Month). While one runs it adds a pages bonus, a festival currency, a daily gift, an exclusive code, and four limited books that can only be bought during the festival and keep their bonus forever.
+- **Daily rewards** on a seven-day streak, and offline earnings at half speed for up to two hours.
+
+Preview a festival or the Rush with a link: add `?event=spooky` (or `winter`, `love`, `spring`, `summer`, `school`, `cozy`) and/or `?rush=1` to the address.
 
 ## Develop
 
 ```
 npm install
 npm run dev      # start the game locally
-npm test         # run the game-rules tests
+npm test         # run the game-rules tests (39)
 npm run build    # type-check and build for production
 ```
 
-The game rules live in `src/game/engine.ts` as plain functions with no interface code, and are covered by the tests in `scripts/test-logic.mjs`. Content (helpers, books, codes, achievements) is in `src/game/data.ts`, so adding a new code or book is a small edit.
+The rules are plain functions with no interface code in `src/game/engine.ts`, and the festival calendar is in `src/game/events.ts`. Both are covered by `scripts/test-logic.mjs`, including festivals that span the new year and the hourly Rush. Content (staff, books, codes, achievements) is in `src/game/data.ts`, so adding a code, book or festival is a small edit.
 
 ## Deploy
 
@@ -29,4 +38,4 @@ The game rules live in `src/game/engine.ts` as plain functions with no interface
 
 ## Notes
 
-Fonts are bundled, so the game makes no requests to third parties. Sound effects are generated in the browser. Bookworm Tycoon is a free fan-made game and is not affiliated with Roblox.
+Fonts are bundled, so the game makes no requests to third parties. Sound effects are generated in the browser. Booking It is a free fan-made game and is not affiliated with Roblox.
