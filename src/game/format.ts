@@ -27,3 +27,15 @@ export function fmtAway(seconds: number): string {
   const h = Math.floor(m / 60);
   return `${h} hour${h === 1 ? "" : "s"}${m % 60 ? ` ${m % 60} min` : ""}`;
 }
+
+/** 90 minutes -> "1h 30m", 3 days -> "3d 4h". For festival countdowns. */
+export function fmtCountdown(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  if (d > 0) return `${d}d ${h}h`;
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}m ${s % 60}s`;
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const fmtMonthDay = ([m, d]: [number, number]) => `${MONTHS[m - 1]} ${d}`;

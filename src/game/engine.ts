@@ -1,7 +1,10 @@
 import {
   ACHIEVEMENTS, BOOKS, BOOST_GEM_COST, CODES, CRATES, DAILY, EDITION_BONUS, GENS, GEN_GROWTH, GILDED_GEM_COST, MILESTONES, RARITIES, RARITY_ORDER, UPGRADES,
-  editionGain, genCost, plainCrateCost, type Ach,
+  EDITION_MIN_PAGES, editionGain, genCost, plainCrateCost, type Ach,
 } from "./data";
+import {
+  EVENTS, EVENT_BOOKS, EVENT_BOOST_TOKENS, EVENT_GIFT_TOKENS, EVENT_SET_BONUS, TOKEN_EVERY_SECONDS, TOKEN_PER_CLICKS, currentEvent, eventByCode, rushStatus,
+} from "./events";
 import type { Derived, Reward, Save } from "./types";
 
 export const OFFLINE_CAP_SECONDS = 2 * 60 * 60;
@@ -12,6 +15,7 @@ export function newSave(now = Date.now()): Save {
     v: 1, pages: 0, runPages: 0, lifePages: 0, gems: 0, editions: 0, clicks: 0,
     gens: GENS.map(() => 0), upgrades: [], books: {}, opened: 0, codes: [], ach: [],
     boostUntil: 0, daily: { last: "", streak: 0 }, lastSeen: now, sound: true, created: now,
+    event: { key: "", tokens: 0, gift: "", clickAcc: 0, timeAcc: 0 },
   };
 }
 
@@ -25,7 +29,7 @@ export function parseSave(raw: string | null, now = Date.now()): Save {
     const o = JSON.parse(raw) as Partial<Save>;
     const gens = GENS.map((_, i) => Math.floor(num(o.gens?.[i])));
     const books: Record<string, number> = {};
-    for (const b of BOOKS) { const n = Math.floor(num(o.books?.[b.id])); if (n > 0) books[b.id] = n; }
+    for (const b of [...BOOKS, ...EVENT_BOOKS]) { const n = Math.floor(num(o.books?.[b.id])); if (n > 0) books[b.id] = n; }
     return {
       ...base,
       pages: num(o.pages), runPages: num(o.runPages), lifePages: num(o.lifePages), gems: Math.floor(num(o.gems)),
@@ -37,6 +41,10 @@ export function parseSave(raw: string | null, now = Date.now()): Save {
       boostUntil: num(o.boostUntil), lastSeen: num(o.lastSeen, now),
       daily: { last: typeof o.daily?.last === "string" ? o.daily.last : "", streak: Math.floor(num(o.daily?.streak)) },
       sound: o.sound !== false, created: num(o.created, now),
+      event: {
+        key: typeof o.event?.key === "string" ? o.event.key : "", tokens: Math.floor(num(o.event?.tokens)),
+        gift: typeof o.event?.gift === "string" ? o.event.gift : "", clickAcc: num(o.event?.clickAcc), timeAcc: num(o.event?.timeAcc),
+      },
     };
   } catch {
     return base;
@@ -46,12 +54,18 @@ export function parseSave(raw: string | null, now = Date.now()): Save {
 // ---------- derived numbers ----------
 export const genMultiplier = (owned: number) => Math.pow(2, MILESTONES.filter((m) => owned >= m).length);
 
-export function derive(s: Save, now: number): Derived {
+/** `liveOn` false ignores festivals and the Reading Rush (used for time spent away). */
+export function derive(s: Save, now: number, liveOn = true): Derived {
   let bookBonus = 0;
   for (const b of BOOKS) {
     const copies = s.books[b.id] ?? 0;
     if (copies > 0) bookBonus += RARITIES[b.rarity].bonus * (1 + 0.25 * (copies - 1));
   }
+  for (const b of EVENT_BOOKS) if (s.books[b.id]) bookBonus += RARITIES.event.bonus;
+  for (const e of EVENTS) if (e.books.every((b) => s.books[b.id])) bookBonus += EVENT_SET_BONUS;
+  const ev = liveOn ? currentEvent(now) : null;
+  const eventMult = ev ? 1 + ev.def.bonus : 1;
+  const rushMult = liveOn && rushStatus(now).active ? 2 : 1;
   const editionMult = 1 + EDITION_BONUS * s.editions;
   const boostMult = now < s.boostUntil ? 2 : 1;
   let globalMult = 1, clickMult = 1, clickCps = 0;
@@ -64,9 +78,9 @@ export function derive(s: Save, now: number): Derived {
   }
   let base = 0;
   GENS.forEach((g, i) => { base += g.cps * s.gens[i] * genMultiplier(s.gens[i]); });
-  const all = (1 + bookBonus) * editionMult * globalMult * boostMult;
+  const all = (1 + bookBonus) * editionMult * globalMult * boostMult * eventMult * rushMult;
   const cps = base * all;
-  return { cps, click: clickMult * all + cps * clickCps, bookBonus, editionMult, boostMult, globalMult, allMult: all };
+  return { cps, click: clickMult * all + cps * clickCps, bookBonus, editionMult, boostMult, globalMult, allMult: all, eventMult, rushMult };
 }
 
 // ---------- earning ----------
@@ -74,14 +88,62 @@ export function earn(s: Save, pages: number): Save {
   return { ...s, pages: s.pages + pages, runPages: s.runPages + pages, lifePages: s.lifePages + pages };
 }
 
+/** Starts a fresh festival wallet when a new festival begins. */
+export function syncEvent(s: Save, now: number): Save {
+  const ev = currentEvent(now);
+  if (!ev || s.event.key === ev.key) return s;
+  return { ...s, event: { key: ev.key, tokens: 0, gift: "", clickAcc: 0, timeAcc: 0 } };
+}
+
 export function tick(s: Save, dt: number, now: number): Save {
   const gained = derive(s, now).cps * dt;
-  return { ...earn(s, gained), lastSeen: now };
+  let next = { ...earn(syncEvent(s, now), gained), lastSeen: now };
+  if (currentEvent(now)) {
+    const acc = next.event.timeAcc + dt;
+    const t = Math.floor(acc / TOKEN_EVERY_SECONDS);
+    next = { ...next, event: { ...next.event, tokens: next.event.tokens + t, timeAcc: acc - t * TOKEN_EVERY_SECONDS } };
+  }
+  return next;
 }
 
 export function click(s: Save, now: number): { save: Save; gained: number } {
   const gained = derive(s, now).click;
-  return { save: { ...earn(s, gained), clicks: s.clicks + 1 }, gained };
+  let next = { ...earn(syncEvent(s, now), gained), clicks: s.clicks + 1 };
+  if (currentEvent(now)) {
+    const acc = next.event.clickAcc + 1;
+    const t = Math.floor(acc / TOKEN_PER_CLICKS);
+    next = { ...next, event: { ...next.event, tokens: next.event.tokens + t, clickAcc: acc - t * TOKEN_PER_CLICKS } };
+  }
+  return { save: next, gained };
+}
+
+// ---------- festival shop ----------
+export function buyEventBook(s: Save, bookId: string, now: number): Save | null {
+  const ev = currentEvent(now);
+  if (!ev) return null;
+  const synced = syncEvent(s, now);
+  const book = ev.def.books.find((b) => b.id === bookId);
+  if (!book || synced.books[book.id] || synced.event.tokens < book.cost) return null;
+  return { ...synced, event: { ...synced.event, tokens: synced.event.tokens - book.cost }, books: { ...synced.books, [book.id]: 1 } };
+}
+
+export function buyEventBoost(s: Save, now: number): Save | null {
+  if (!currentEvent(now)) return null;
+  const synced = syncEvent(s, now);
+  if (synced.event.tokens < EVENT_BOOST_TOKENS) return null;
+  return { ...synced, event: { ...synced.event, tokens: synced.event.tokens - EVENT_BOOST_TOKENS }, boostUntil: Math.max(now, synced.boostUntil) + 10 * 60000 };
+}
+
+export function eventGiftReady(s: Save, today: string, now: number): boolean {
+  const ev = currentEvent(now);
+  return !!ev && s.event.gift !== `${ev.key}:${today}`;
+}
+
+export function claimEventGift(s: Save, today: string, now: number): Save | null {
+  const ev = currentEvent(now);
+  if (!ev || !eventGiftReady(s, today, now)) return null;
+  const synced = syncEvent(s, now);
+  return { ...synced, event: { ...synced.event, tokens: synced.event.tokens + EVENT_GIFT_TOKENS, gift: `${ev.key}:${today}` } };
 }
 
 // ---------- helpers (generators) ----------
@@ -166,7 +228,16 @@ export function redeem(s: Save, input: string, now: number): RedeemResult {
   const fail = (message: string): RedeemResult => ({ ok: false, message, save: s, pages: 0, parts: [] });
   if (!code) return fail("Type a code first.");
   const def = CODES.find((c) => c.code === code);
-  if (!def) return fail("That code doesn't exist. Check the spelling.");
+  if (!def) {
+    const fest = eventByCode(code);
+    if (!fest) return fail("That code doesn't exist. Check the spelling.");
+    const ev = currentEvent(now);
+    if (!ev || ev.def.id !== fest.id) return fail(`This code has expired. Look out for it when the ${fest.name} comes back.`);
+    const used = `${code}@${ev.key}`;
+    if (s.codes.includes(used)) return fail("You already redeemed this code.");
+    const r = applyReward({ ...s, codes: [...s.codes, used] }, fest.codeReward, now);
+    return { ok: true, message: "Code redeemed!", save: r.save, pages: r.pages, parts: r.parts };
+  }
   if (def.status === "expired") return fail("This code has expired.");
   if (s.codes.includes(code)) return fail("You already redeemed this code.");
   const r = applyReward({ ...s, codes: [...s.codes, code] }, def.reward, now);
@@ -214,6 +285,25 @@ export function offlineEarnings(s: Save, now: number): { save: Save; pages: numb
   const away = Math.max(0, (now - s.lastSeen) / 1000);
   if (away < 60) return { save: s, pages: 0, seconds: 0 };
   const seconds = Math.min(away, OFFLINE_CAP_SECONDS);
-  const pages = derive(s, 0).cps * seconds * OFFLINE_RATE; // boosts do not run while away
+  const pages = derive(s, 0, false).cps * seconds * OFFLINE_RATE; // boosts, festivals and the Rush do not run while away
   return { save: { ...earn(s, pages), lastSeen: now }, pages, seconds: away };
+}
+
+// ---------- guidance for new players ----------
+export interface Goal { id: string; text: string; value?: number; target?: number }
+
+/** The single most useful thing to do next, in plain words. Walks a new player through the game. */
+export function nextGoal(s: Save): Goal {
+  if (s.clicks < 10) return { id: "read", text: "Tap the tome to read your first pages.", value: s.clicks, target: 10 };
+  if (s.gens.every((n) => n === 0)) return { id: "hire", text: "Spend 15 pages in the Shop to hire your first Apprentice Scribe.", value: Math.floor(s.pages), target: 15 };
+  if (s.lifePages < 1000) return { id: "grow", text: "Keep reading and hiring staff. Reach 1,000 pages.", value: Math.floor(s.lifePages), target: 1000 };
+  if (s.opened === 0) return { id: "crate", text: "Open a Dusty Crate in the Library tab to find your first book.", value: Math.floor(s.pages), target: plainCrateCost(0) };
+  if (s.codes.length === 0) return { id: "code", text: "Open the Codes tab and redeem the code WELCOME." };
+  if (!s.daily.last) return { id: "daily", text: "Claim your daily reward in the Quests tab." };
+  if (s.editions === 0 && s.runPages < EDITION_MIN_PAGES) return { id: "edition", text: "Earn 1,000,000 pages in one run to publish your first New Edition.", value: Math.floor(s.runPages), target: EDITION_MIN_PAGES };
+  if (s.editions === 0) return { id: "publish", text: "You can publish a New Edition now. Open the Edition tab." };
+  const owned = BOOKS.filter((b) => s.books[b.id]).length;
+  return owned < BOOKS.length
+    ? { id: "collect", text: `Collect every book. ${BOOKS.length - owned} still missing.`, value: owned, target: BOOKS.length }
+    : { id: "festival", text: "You own every standard book. Hunt the limited festival books." };
 }

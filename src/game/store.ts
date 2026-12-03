@@ -1,17 +1,43 @@
-import { ACHIEVEMENTS, BOOKS, type Ach } from "./data";
+import { BOOKS, type Ach } from "./data";
 import * as E from "./engine";
+import { EVENTS, currentEvent, live, nextEvent, rushStatus, type ActiveEvent, type GameEvent } from "./events";
 import { play } from "./sfx";
 import type { Derived, Save } from "./types";
 
 const KEY = "bookworm-tycoon-save-v1";
+const INTRO_KEY = "bookingit-intro-v1";
 
 export interface Toast { id: number; text: string; kind: "good" | "info" | "bad" }
 export interface Reveal { bookId: string; isNew: boolean; copies: number; crate: "plain" | "gilded" }
 export interface Welcome { pages: number; seconds: number }
-export interface Snapshot { s: Save; d: Derived; now: number; toasts: Toast[]; reveal: Reveal | null; welcome: Welcome | null }
+export interface Snapshot {
+  s: Save;
+  d: Derived;
+  now: number;
+  toasts: Toast[];
+  reveal: Reveal | null;
+  welcome: Welcome | null;
+  ev: ActiveEvent | null;
+  next: { def: GameEvent; startsAt: number } | null;
+  rush: { active: boolean; seconds: number };
+  preview: string | null; // set when a festival or the Rush is being previewed from the link
+  intro: boolean;
+}
 
-function readStorage(): string | null {
-  try { return localStorage.getItem(KEY); } catch { return null; }
+function readStorage(key: string): string | null {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+
+/** Links like ?event=spooky or ?rush=1 let anyone preview a festival or the Reading Rush. */
+function readPreview(): string | null {
+  try {
+    const q = new URLSearchParams(location.search);
+    const id = q.get("event");
+    const parts: string[] = [];
+    if (id && EVENTS.some((e) => e.id === id)) { live.override = id; parts.push(`${EVENTS.find((e) => e.id === id)!.name} festival`); }
+    if (q.get("rush") === "1") { live.forceRush = true; parts.push("Reading Rush"); }
+    return parts.length ? parts.join(" and ") : null;
+  } catch { return null; }
 }
 
 class Game {
@@ -19,23 +45,32 @@ class Game {
   private toasts: Toast[] = [];
   private reveal: Reveal | null = null;
   private welcome: Welcome | null = null;
+  private intro = false;
+  private preview: string | null;
   private listeners = new Set<() => void>();
   private snap: Snapshot;
   private nextToast = 1;
   private lastAchCheck = 0;
   private lastSave = 0;
+  private rushWasActive: boolean;
 
   constructor() {
     const now = Date.now();
-    let s = E.parseSave(readStorage(), now);
+    this.preview = readPreview();
+    let s = E.parseSave(readStorage(KEY), now);
     const off = E.offlineEarnings(s, now);
     if (off.pages > 0) { s = off.save; this.welcome = { pages: off.pages, seconds: off.seconds }; }
     this.s = s;
+    this.intro = readStorage(INTRO_KEY) !== "1";
+    this.rushWasActive = rushStatus(now).active;
     this.snap = this.makeSnap(now);
   }
 
   private makeSnap(now: number): Snapshot {
-    return { s: this.s, d: E.derive(this.s, now), now, toasts: this.toasts, reveal: this.reveal, welcome: this.welcome };
+    return {
+      s: this.s, d: E.derive(this.s, now), now, toasts: this.toasts, reveal: this.reveal, welcome: this.welcome,
+      ev: currentEvent(now), next: nextEvent(now), rush: rushStatus(now), preview: this.preview, intro: this.intro,
+    };
   }
   private commit(s: Save, now = Date.now()) {
     this.s = s;
@@ -58,7 +93,18 @@ class Game {
 
   // ---------- loop ----------
   tick(dt: number, now = Date.now()) {
+    const keyBefore = this.s.event.key;
     let s = E.tick(this.s, Math.min(dt, 5), now);
+
+    // live moments: a festival begins, the Reading Rush starts
+    if (s.event.key !== keyBefore) {
+      const ev = currentEvent(now);
+      if (ev) { this.toast(`${ev.def.name} is on! +${Math.round(ev.def.bonus * 100)}% pages, and limited books to find.`, "good"); this.sfx("jackpot"); }
+    }
+    const rush = rushStatus(now).active;
+    if (rush && !this.rushWasActive) { this.toast("Reading Rush! 2x pages for 5 minutes.", "good"); this.sfx("jackpot"); }
+    this.rushWasActive = rush;
+
     if (now - this.lastAchCheck > 1000) {
       this.lastAchCheck = now;
       const r = E.checkAchievements(s, now);
@@ -88,6 +134,14 @@ class Game {
     try { localStorage.setItem(KEY, JSON.stringify({ ...this.s, lastSeen: Date.now() })); } catch { /* storage full or blocked */ }
   }
 
+  // ---------- intro ----------
+  openIntro() { this.intro = true; this.refresh(); }
+  closeIntro() {
+    this.intro = false;
+    try { localStorage.setItem(INTRO_KEY, "1"); } catch { /* ignore */ }
+    this.refresh();
+  }
+
   // ---------- actions ----------
   click(): number {
     const r = E.click(this.s, Date.now());
@@ -114,7 +168,7 @@ class Game {
 
   openCrate(id: "plain" | "gilded") {
     const r = E.openCrate(this.s, id);
-    if (!r) { this.sfx("error"); this.toast(id === "plain" ? "Not enough pages for a crate." : "Not enough gems for a Gilded Crate.", "bad"); return; }
+    if (!r) { this.sfx("error"); this.toast(id === "plain" ? "Not enough pages for a crate." : "Not enough gems for a Gilded Reliquary.", "bad"); return; }
     this.reveal = { bookId: r.bookId, isNew: r.isNew, copies: r.copies, crate: id };
     this.commit(r.save);
     const rarity = BOOKS.find((b) => b.id === r.bookId)!.rarity;
@@ -151,6 +205,29 @@ class Game {
     this.sfx("code");
   }
 
+  // ---------- festival ----------
+  buyEventBook(id: string) {
+    const n = E.buyEventBook(this.s, id, Date.now());
+    if (!n) { this.sfx("error"); this.toast("Not enough festival tokens for that book.", "bad"); return; }
+    this.commit(n);
+    this.sfx("jackpot");
+    this.toast("Limited festival book added to your collection!", "good");
+  }
+  buyEventBoost() {
+    const n = E.buyEventBoost(this.s, Date.now());
+    if (!n) { this.sfx("error"); this.toast("Not enough festival tokens for a boost.", "bad"); return; }
+    this.commit(n);
+    this.sfx("code");
+    this.toast("2x pages for 10 minutes!", "good");
+  }
+  claimEventGift() {
+    const n = E.claimEventGift(this.s, E.todayKey(), Date.now());
+    if (!n) return;
+    this.commit(n);
+    this.sfx("code");
+    this.toast("Festival gift claimed!", "good");
+  }
+
   rebirth() {
     const n = E.rebirth(this.s);
     if (!n) return false;
@@ -181,4 +258,3 @@ class Game {
 }
 
 export const game = new Game();
-export const achievementCount = ACHIEVEMENTS.length;

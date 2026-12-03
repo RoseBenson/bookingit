@@ -1,4 +1,4 @@
-export type Rarity = "common" | "rare" | "epic" | "legendary";
+export type Rarity = "common" | "rare" | "epic" | "legendary" | "event";
 
 export interface Save {
   v: 1;
@@ -17,6 +17,7 @@ export interface Save {
   boostUntil: number; // epoch ms: 2x pages until then
   daily: { last: string; streak: number };
   lastSeen: number; // epoch ms
+  event: { key: string; tokens: number; gift: string; clickAcc: number; timeAcc: number }; // current festival progress
   sound: boolean;
   created: number;
 }
@@ -29,6 +30,8 @@ export interface Derived {
   boostMult: number;
   globalMult: number;
   allMult: number; // everything that multiplies helper output
+  eventMult: number; // festival bonus, 1 when no festival
+  rushMult: number; // 2 during the hourly Reading Rush
 }
 
 export interface Reward {

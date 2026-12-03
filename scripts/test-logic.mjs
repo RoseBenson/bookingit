@@ -10,11 +10,12 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dir = mkdtempSync(join(tmpdir(), "bookworm-"));
 const out = join(dir, "game.mjs");
 await build({
-  stdin: { contents: `export * from "./src/game/engine"; export * from "./src/game/data";`, resolveDir: root, loader: "ts" },
+  stdin: { contents: `export * from "./src/game/engine"; export * from "./src/game/data"; export * from "./src/game/events";`, resolveDir: root, loader: "ts" },
   bundle: true, format: "esm", platform: "node", outfile: out, logLevel: "error",
 });
 const g = await import(pathToFileURL(out).href);
 rmSync(dir, { recursive: true, force: true });
+g.live.enabled = false; // festivals and the Rush are tested explicitly below
 
 let passed = 0;
 const test = (name, fn) => { try { fn(); passed++; console.log("  ok   ", name); } catch (e) { console.error("  FAIL ", name, "\n       ", e.message); process.exitCode = 1; } };
@@ -23,7 +24,7 @@ const withPages = (s, pages) => ({ ...s, pages, runPages: pages, lifePages: page
 
 console.log("content");
 test("book ids, code names and achievement secret codes are consistent", () => {
-  assert.equal(new Set(g.BOOKS.map((b) => b.id)).size, g.BOOKS.length);
+  assert.equal(new Set([...g.BOOKS, ...g.EVENT_BOOKS].map((b) => b.id)).size, g.BOOKS.length + g.EVENT_BOOKS.length);
   assert.equal(new Set(g.CODES.map((c) => c.code)).size, g.CODES.length);
   for (const r of g.RARITY_ORDER) assert.ok(g.BOOKS.some((b) => b.rarity === r), `no ${r} books`);
   for (const a of g.ACHIEVEMENTS) if (a.secretCode) assert.ok(g.CODES.some((c) => c.code === a.secretCode && c.status === "secret"));
@@ -104,8 +105,8 @@ test("gilded crate is never common and can be legendary", () => {
   assert.equal(g.openCrate({ ...g.newSave(NOW), gems: 39 }, "gilded", () => 0.5), null);
 });
 test("books add a bonus and duplicates add more", () => {
-  const one = { ...g.newSave(NOW), books: { "sleepy-dragon": 1 } };
-  const two = { ...g.newSave(NOW), books: { "sleepy-dragon": 2 } };
+  const one = { ...g.newSave(NOW), books: { "ash-and-ember": 1 } };
+  const two = { ...g.newSave(NOW), books: { "ash-and-ember": 2 } };
   assert.ok(Math.abs(g.derive(one, NOW).bookBonus - 0.01) < 1e-9);
   assert.ok(Math.abs(g.derive(two, NOW).bookBonus - 0.0125) < 1e-9);
 });
@@ -124,8 +125,8 @@ test("bad, empty and expired codes are rejected with a reason", () => {
   const s = g.newSave(NOW);
   assert.match(g.redeem(s, "nope", NOW).message, /doesn't exist/i);
   assert.match(g.redeem(s, "   ", NOW).message, /type a code/i);
-  assert.match(g.redeem(s, "spooky", NOW).message, /expired/i);
-  assert.equal(g.redeem(s, "spooky", NOW).save.gems, 0);
+  assert.match(g.redeem(s, "launch", NOW).message, /expired/i);
+  assert.equal(g.redeem(s, "launch", NOW).save.gems, 0);
 });
 test("gem and boost codes pay out; a boost doubles pages", () => {
   let r = g.redeem(g.newSave(NOW), "BOOKWORM", NOW);
@@ -165,7 +166,7 @@ test("the weekly track wraps after day 7 and crosses month ends", () => {
 
 console.log("editions");
 test("a New Edition needs 1M pages, then resets progress but keeps the collection", () => {
-  const base = { ...g.newSave(NOW), gems: 7, books: { "sleepy-dragon": 1 }, gens: [5, 0, 0, 0, 0, 0, 0, 0], upgrades: ["eyes"], runPages: 999999, pages: 5 };
+  const base = { ...g.newSave(NOW), gems: 7, books: { "ash-and-ember": 1 }, gens: [5, 0, 0, 0, 0, 0, 0, 0], upgrades: ["eyes"], runPages: 999999, pages: 5 };
   assert.equal(g.rebirth(base), null);
   const r = g.rebirth({ ...base, runPages: 4e6 });
   assert.equal(r.editions, 2);
@@ -173,7 +174,7 @@ test("a New Edition needs 1M pages, then resets progress but keeps the collectio
   assert.deepEqual(r.gens, [0, 0, 0, 0, 0, 0, 0, 0]);
   assert.deepEqual(r.upgrades, []);
   assert.equal(r.gems, 7);
-  assert.deepEqual(r.books, { "sleepy-dragon": 1 });
+  assert.deepEqual(r.books, { "ash-and-ember": 1 });
   assert.ok(Math.abs(g.derive(r, NOW).editionMult - 1.2) < 1e-9);
 });
 
@@ -200,17 +201,190 @@ console.log("saving");
 test("a damaged or partial save never crashes and is repaired", () => {
   assert.equal(g.parseSave("not json", NOW).pages, 0);
   assert.equal(g.parseSave(null, NOW).gens.length, g.GENS.length);
-  const s = g.parseSave(JSON.stringify({ pages: "lots", gems: -5, gens: [3], books: { nope: 4, "sleepy-dragon": 2 }, upgrades: ["eyes", "fake"] }), NOW);
+  const s = g.parseSave(JSON.stringify({ pages: "lots", gems: -5, gens: [3], books: { nope: 4, "ash-and-ember": 2 }, upgrades: ["eyes", "fake"] }), NOW);
   assert.equal(s.pages, 0);
   assert.equal(s.gems, 0);
   assert.equal(s.gens[0], 3);
   assert.equal(s.gens.length, g.GENS.length);
-  assert.deepEqual(s.books, { "sleepy-dragon": 2 });
+  assert.deepEqual(s.books, { "ash-and-ember": 2 });
   assert.deepEqual(s.upgrades, ["eyes"]);
 });
 test("a save survives a round trip", () => {
   const s = g.openCrate(withPages(g.newSave(NOW), 5000), "plain", () => 0.5).save;
   assert.deepEqual(g.parseSave(JSON.stringify(s), NOW), s);
+});
+
+
+// ---------- festivals, the Reading Rush and guidance ----------
+const D = (y, m, d, h = 12, mi = 30, s = 0) => new Date(y, m - 1, d, h, mi, s).getTime();
+const liveOn = (fn) => { g.live.enabled = true; try { fn(); } finally { g.live.enabled = false; g.live.override = null; g.live.forceRush = false; } };
+
+console.log("festivals");
+test("every festival has 4 books, a code, and a sensible window", () => {
+  for (const e of g.EVENTS) {
+    assert.equal(e.books.length, 4, e.id);
+    assert.ok(e.code === e.code.toUpperCase() && e.bonus > 0);
+    assert.ok(e.books.every((b, i) => i === 0 || b.cost > e.books[i - 1].cost), e.id + " costs should rise");
+  }
+});
+test("the calendar picks the right festival, including across new year", () => {
+  liveOn(() => {
+    assert.equal(g.currentEvent(D(2026, 12, 3)).def.id, "winter");
+    assert.equal(g.currentEvent(D(2026, 12, 3)).key, "winter-2026");
+    assert.equal(g.currentEvent(D(2027, 1, 3)).key, "winter-2026"); // still last year's festival
+    assert.equal(g.currentEvent(D(2027, 1, 6, 23, 59)).def.id, "winter"); // last day, inclusive
+    assert.equal(g.currentEvent(D(2027, 1, 7)), null);
+    assert.equal(g.currentEvent(D(2026, 10, 20)).def.id, "spooky");
+    assert.equal(g.currentEvent(D(2026, 11, 10)).def.id, "cozy");
+    assert.equal(g.currentEvent(D(2026, 8, 31, 23, 59)).def.id, "summer");
+    assert.equal(g.currentEvent(D(2026, 9, 1, 0, 0)).def.id, "school");
+  });
+});
+test("between festivals it points at the next one", () => {
+  liveOn(() => {
+    const n = g.nextEvent(D(2027, 1, 20));
+    assert.equal(n.def.id, "love");
+    assert.equal(n.startsAt, D(2027, 2, 8, 0, 0));
+    assert.equal(g.nextEvent(D(2026, 12, 20)).def.id, "love"); // after winter wraps into the new year
+  });
+});
+test("a festival boosts pages, and offline time ignores it", () => {
+  const s = { ...g.newSave(0), gens: [0, 100, 0, 0, 0, 0, 0, 0], lastSeen: D(2026, 12, 3, 12, 30) - 3600e3 };
+  const at = D(2026, 12, 3, 12, 30);
+  const plain = g.derive(s, at, false).cps;
+  liveOn(() => {
+    const d = g.derive(s, at);
+    assert.ok(Math.abs(d.cps - plain * 1.25) < 1e-6);
+    assert.equal(d.eventMult, 1.25);
+    assert.ok(Math.abs(g.offlineEarnings(s, at).pages - plain * 3600 * 0.5) < 1e-6);
+  });
+});
+test("a festival previews by name for demos and links", () => {
+  liveOn(() => { g.live.override = "spooky"; assert.equal(g.currentEvent(D(2026, 5, 5)).def.id, "spooky"); });
+});
+
+console.log("reading rush");
+test("the first five minutes of every hour are doubled", () => {
+  liveOn(() => {
+    assert.equal(g.rushStatus(D(2026, 5, 5, 14, 0, 0)).active, true);
+    assert.equal(g.rushStatus(D(2026, 5, 5, 14, 4, 59)).active, true);
+    assert.equal(g.rushStatus(D(2026, 5, 5, 14, 2, 0)).seconds, 180);
+    const off = g.rushStatus(D(2026, 5, 5, 14, 5, 0));
+    assert.equal(off.active, false);
+    assert.equal(off.seconds, 3300); // 55 minutes to the next one
+    const s = g.newSave(0);
+    assert.equal(g.derive(s, D(2026, 5, 5, 14, 1, 0)).click, 2);
+    assert.equal(g.derive(s, D(2026, 5, 5, 14, 30, 0)).click, 1);
+  });
+});
+test("rush stacks with a gem boost", () => {
+  liveOn(() => {
+    const at = D(2026, 5, 5, 14, 1, 0);
+    const s = { ...g.newSave(0), boostUntil: at + 60000 };
+    assert.equal(g.derive(s, at).click, 4);
+  });
+});
+
+console.log("festival tokens and shop");
+test("tokens come from clicks and from time, only during a festival", () => {
+  liveOn(() => {
+    const at = D(2026, 12, 3);
+    let s = g.syncEvent(g.newSave(0), at);
+    for (let i = 0; i < 50; i++) s = g.click(s, at).save;
+    assert.equal(s.event.tokens, 2); // 1 per 25 clicks
+    s = g.tick(s, 90, at);
+    assert.equal(s.event.tokens, 3); // +1 per 90 seconds
+    let off = g.newSave(0);
+    for (let i = 0; i < 50; i++) off = g.click(off, D(2027, 1, 20)).save;
+    assert.equal(off.event.tokens, 0);
+  });
+});
+test("a new festival starts a fresh wallet", () => {
+  liveOn(() => {
+    const winter = { ...g.newSave(0), event: { key: "winter-2026", tokens: 99, gift: "x", clickAcc: 3, timeAcc: 4 } };
+    assert.equal(g.syncEvent(winter, D(2026, 12, 20)).event.tokens, 99);
+    const spooky = g.syncEvent(winter, D(2027, 10, 20));
+    assert.equal(spooky.event.key, "spooky-2027");
+    assert.equal(spooky.event.tokens, 0);
+  });
+});
+test("festival books can only be bought during their festival, with tokens, once", () => {
+  liveOn(() => {
+    const at = D(2026, 12, 3);
+    const rich = { ...g.newSave(0), event: { key: "winter-2026", tokens: 100, gift: "", clickAcc: 0, timeAcc: 0 } };
+    assert.equal(g.buyEventBook({ ...rich, event: { ...rich.event, tokens: 59 } }, "ev-winter-1", at), null);
+    const b = g.buyEventBook(rich, "ev-winter-1", at);
+    assert.equal(b.event.tokens, 40);
+    assert.equal(b.books["ev-winter-1"], 1);
+    assert.equal(g.buyEventBook(b, "ev-winter-1", at), null); // already owned
+    assert.equal(g.buyEventBook(rich, "ev-spooky-1", at), null); // wrong festival
+    assert.equal(g.buyEventBook(rich, "ev-winter-1", D(2027, 1, 20)), null); // no festival on
+  });
+});
+test("festival books keep their bonus after the festival, and a full set adds more", () => {
+  const all = Object.fromEntries(g.EVENTS[0].books.map((b) => [b.id, 1]));
+  const part = { ...g.newSave(0), books: { "ev-winter-1": 1, "ev-winter-2": 1 } };
+  assert.ok(Math.abs(g.derive(part, D(2027, 6, 1), false).bookBonus - 0.08) < 1e-9);
+  const full = { ...g.newSave(0), books: all };
+  assert.ok(Math.abs(g.derive(full, D(2027, 6, 1), false).bookBonus - (0.16 + 0.2)) < 1e-9);
+});
+test("the daily festival gift works once a day", () => {
+  liveOn(() => {
+    const at = D(2026, 12, 3);
+    let s = g.syncEvent(g.newSave(0), at);
+    assert.equal(g.eventGiftReady(s, "2026-12-03", at), true);
+    s = g.claimEventGift(s, "2026-12-03", at);
+    assert.equal(s.event.tokens, 15);
+    assert.equal(g.claimEventGift(s, "2026-12-03", at), null);
+    assert.equal(g.claimEventGift(s, "2026-12-04", at).event.tokens, 30);
+    assert.equal(g.eventGiftReady(s, "2026-12-04", D(2027, 1, 20)), false);
+  });
+});
+test("a festival boost costs tokens and adds 10 minutes of 2x", () => {
+  liveOn(() => {
+    const at = D(2026, 12, 3);
+    const s = { ...g.newSave(0), event: { key: "winter-2026", tokens: 40, gift: "", clickAcc: 0, timeAcc: 0 } };
+    const b = g.buyEventBoost(s, at);
+    assert.equal(b.event.tokens, 0);
+    assert.equal(b.boostUntil, at + 600000);
+    assert.equal(g.buyEventBoost(b, at), null);
+  });
+});
+
+console.log("festival codes");
+test("a festival code works during its festival, once per year, then expires", () => {
+  liveOn(() => {
+    const at = D(2026, 12, 3);
+    const r = g.redeem(g.newSave(0), "winterreads", at);
+    assert.equal(r.ok, true);
+    assert.equal(r.save.gems, 40);
+    assert.equal(g.redeem(r.save, "WINTERREADS", at).ok, false);
+    assert.equal(g.redeem(r.save, "WINTERREADS", D(2027, 12, 2)).ok, true); // next year it works again
+    const late = g.redeem(g.newSave(0), "WINTERREADS", D(2027, 3, 1));
+    assert.equal(late.ok, false);
+    assert.match(late.message, /expired.*Winter Reading Festival/i);
+    assert.match(g.redeem(g.newSave(0), "SPOOKYREADS", at).message, /expired/i);
+  });
+});
+
+console.log("guidance");
+test("the goal guide walks a new player through the game", () => {
+  let s = g.newSave(0);
+  assert.equal(g.nextGoal(s).id, "read");
+  s = { ...s, clicks: 10 };
+  assert.equal(g.nextGoal(s).id, "hire");
+  s = { ...s, gens: [1, 0, 0, 0, 0, 0, 0, 0] };
+  assert.equal(g.nextGoal(s).id, "grow");
+  s = { ...s, lifePages: 1500 };
+  assert.equal(g.nextGoal(s).id, "crate");
+  s = { ...s, opened: 1 };
+  assert.equal(g.nextGoal(s).id, "code");
+  s = { ...s, codes: ["WELCOME"] };
+  assert.equal(g.nextGoal(s).id, "daily");
+  s = { ...s, daily: { last: "2026-01-01", streak: 1 } };
+  assert.equal(g.nextGoal(s).id, "edition");
+  assert.equal(g.nextGoal({ ...s, runPages: 2e6 }).id, "publish");
+  assert.equal(g.nextGoal({ ...s, editions: 1 }).id, "collect");
 });
 
 console.log(`\n${passed} tests passed${process.exitCode ? ", some FAILED" : ""}`);
