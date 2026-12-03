@@ -1,0 +1,184 @@
+import { ACHIEVEMENTS, BOOKS, type Ach } from "./data";
+import * as E from "./engine";
+import { play } from "./sfx";
+import type { Derived, Save } from "./types";
+
+const KEY = "bookworm-tycoon-save-v1";
+
+export interface Toast { id: number; text: string; kind: "good" | "info" | "bad" }
+export interface Reveal { bookId: string; isNew: boolean; copies: number; crate: "plain" | "gilded" }
+export interface Welcome { pages: number; seconds: number }
+export interface Snapshot { s: Save; d: Derived; now: number; toasts: Toast[]; reveal: Reveal | null; welcome: Welcome | null }
+
+function readStorage(): string | null {
+  try { return localStorage.getItem(KEY); } catch { return null; }
+}
+
+class Game {
+  private s: Save;
+  private toasts: Toast[] = [];
+  private reveal: Reveal | null = null;
+  private welcome: Welcome | null = null;
+  private listeners = new Set<() => void>();
+  private snap: Snapshot;
+  private nextToast = 1;
+  private lastAchCheck = 0;
+  private lastSave = 0;
+
+  constructor() {
+    const now = Date.now();
+    let s = E.parseSave(readStorage(), now);
+    const off = E.offlineEarnings(s, now);
+    if (off.pages > 0) { s = off.save; this.welcome = { pages: off.pages, seconds: off.seconds }; }
+    this.s = s;
+    this.snap = this.makeSnap(now);
+  }
+
+  private makeSnap(now: number): Snapshot {
+    return { s: this.s, d: E.derive(this.s, now), now, toasts: this.toasts, reveal: this.reveal, welcome: this.welcome };
+  }
+  private commit(s: Save, now = Date.now()) {
+    this.s = s;
+    this.snap = this.makeSnap(now);
+    this.listeners.forEach((l) => l());
+  }
+  private refresh() { this.commit(this.s); }
+
+  subscribe = (l: () => void) => { this.listeners.add(l); return () => { this.listeners.delete(l); }; };
+  getSnapshot = () => this.snap;
+
+  // ---------- messages ----------
+  toast(text: string, kind: Toast["kind"] = "info") {
+    const id = this.nextToast++;
+    this.toasts = [...this.toasts.slice(-3), { id, text, kind }];
+    this.refresh();
+    window.setTimeout(() => { this.toasts = this.toasts.filter((t) => t.id !== id); this.refresh(); }, 4200);
+  }
+  private sfx(kind: Parameters<typeof play>[0]) { if (this.s.sound) play(kind); }
+
+  // ---------- loop ----------
+  tick(dt: number, now = Date.now()) {
+    let s = E.tick(this.s, Math.min(dt, 5), now);
+    if (now - this.lastAchCheck > 1000) {
+      this.lastAchCheck = now;
+      const r = E.checkAchievements(s, now);
+      s = r.save;
+      if (r.unlocked.length) this.announce(r.unlocked);
+    }
+    this.commit(s, now);
+    if (now - this.lastSave > 5000) this.save();
+  }
+
+  private announce(list: Ach[]) {
+    // one toast however many unlock together, so a burst never covers the screen
+    const gems = list.reduce((n, a) => n + a.gems, 0);
+    this.toast(list.length === 1 ? `Achievement: ${list[0].name} (+${gems} gems)` : `${list.length} achievements unlocked (+${gems} gems)`, "good");
+    for (const a of list) if (a.secretCode) this.toast(`Secret code unlocked: ${a.secretCode}. Find it in the Codes tab.`, "info");
+    this.sfx("achieve");
+  }
+
+  /** Called when the tab becomes visible again after a long absence. */
+  resume(now = Date.now()) {
+    const off = E.offlineEarnings(this.s, now);
+    if (off.pages > 0) { this.welcome = { pages: off.pages, seconds: off.seconds }; this.commit(off.save, now); }
+  }
+
+  save() {
+    this.lastSave = Date.now();
+    try { localStorage.setItem(KEY, JSON.stringify({ ...this.s, lastSeen: Date.now() })); } catch { /* storage full or blocked */ }
+  }
+
+  // ---------- actions ----------
+  click(): number {
+    const r = E.click(this.s, Date.now());
+    this.commit(r.save);
+    this.sfx("click");
+    return r.gained;
+  }
+
+  buyGen(i: number, qty: number | "max") {
+    const n = E.buyGen(this.s, i, qty);
+    if (!n) { this.sfx("error"); return false; }
+    this.commit(n);
+    this.sfx("buy");
+    return true;
+  }
+
+  buyUpgrade(id: string) {
+    const n = E.buyUpgrade(this.s, id);
+    if (!n) { this.sfx("error"); return false; }
+    this.commit(n);
+    this.sfx("buy");
+    return true;
+  }
+
+  openCrate(id: "plain" | "gilded") {
+    const r = E.openCrate(this.s, id);
+    if (!r) { this.sfx("error"); this.toast(id === "plain" ? "Not enough pages for a crate." : "Not enough gems for a Gilded Crate.", "bad"); return; }
+    this.reveal = { bookId: r.bookId, isNew: r.isNew, copies: r.copies, crate: id };
+    this.commit(r.save);
+    const rarity = BOOKS.find((b) => b.id === r.bookId)!.rarity;
+    this.sfx(rarity === "legendary" || rarity === "epic" ? "jackpot" : "crate");
+  }
+  dismissReveal() { this.reveal = null; this.refresh(); }
+  dismissWelcome() { this.welcome = null; this.refresh(); }
+
+  buyBoost() {
+    const n = E.buyBoost(this.s, Date.now());
+    if (!n) { this.sfx("error"); this.toast("A boost costs 30 gems.", "bad"); return; }
+    this.commit(n);
+    this.sfx("code");
+    this.toast("2x pages for 10 minutes!", "good");
+  }
+
+  redeem(input: string): E.RedeemResult {
+    const r = E.redeem(this.s, input, Date.now());
+    if (r.ok) {
+      this.commit(r.save);
+      const parts = r.parts.slice();
+      if (r.pages > 0) parts.unshift(`${Math.floor(r.pages).toLocaleString()} pages`);
+      this.toast(`Code redeemed: ${parts.join(", ")}`, "good");
+      this.sfx("code");
+    } else this.sfx("error");
+    return r;
+  }
+
+  claimDaily() {
+    const r = E.claimDaily(this.s, E.todayKey(), Date.now());
+    if (!r) return;
+    this.commit(r.save);
+    this.toast(`Daily reward: ${r.gems} gems and ${Math.floor(r.pages).toLocaleString()} pages`, "good");
+    this.sfx("code");
+  }
+
+  rebirth() {
+    const n = E.rebirth(this.s);
+    if (!n) return false;
+    this.commit(n);
+    this.toast(`New Edition published! Edition ${n.editions}.`, "good");
+    this.sfx("jackpot");
+    return true;
+  }
+
+  toggleSound() { this.commit({ ...this.s, sound: !this.s.sound }); }
+
+  exportSave(): string { return btoa(JSON.stringify(this.s)); }
+  importSave(text: string): boolean {
+    try {
+      const raw = atob(text.trim());
+      JSON.parse(raw);
+      this.commit(E.parseSave(raw, Date.now()));
+      this.save();
+      return true;
+    } catch { return false; }
+  }
+
+  reset() {
+    this.reveal = null; this.welcome = null;
+    this.commit(E.newSave(Date.now()));
+    this.save();
+  }
+}
+
+export const game = new Game();
+export const achievementCount = ACHIEVEMENTS.length;

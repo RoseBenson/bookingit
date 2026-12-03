@@ -1,0 +1,39 @@
+export type Rarity = "common" | "rare" | "epic" | "legendary";
+
+export interface Save {
+  v: 1;
+  pages: number; // spendable
+  runPages: number; // earned in the current edition
+  lifePages: number; // earned ever
+  gems: number;
+  editions: number;
+  clicks: number;
+  gens: number[]; // owned count per generator
+  upgrades: string[];
+  books: Record<string, number>; // copies owned per book id
+  opened: number; // crates opened
+  codes: string[]; // redeemed codes (upper case)
+  ach: string[]; // unlocked achievement ids
+  boostUntil: number; // epoch ms: 2x pages until then
+  daily: { last: string; streak: number };
+  lastSeen: number; // epoch ms
+  sound: boolean;
+  created: number;
+}
+
+export interface Derived {
+  cps: number; // pages per second
+  click: number; // pages per click
+  bookBonus: number; // 0.25 = +25%
+  editionMult: number;
+  boostMult: number;
+  globalMult: number;
+  allMult: number; // everything that multiplies helper output
+}
+
+export interface Reward {
+  pagesMinutes?: number; // minutes of current production
+  minPages?: number; // floor for the pages reward
+  gems?: number;
+  boostMinutes?: number;
+}
