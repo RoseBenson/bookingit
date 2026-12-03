@@ -39,6 +39,10 @@ export default function Guide() {
           a festival currency (1 token per {TOKEN_PER_CLICKS} reads and 1 every {TOKEN_EVERY_SECONDS} seconds, plus a daily gift of {EVENT_GIFT_TOKENS}),
           a 2x boost for {EVENT_BOOST_TOKENS} tokens, an exclusive code, and four limited books you can only buy while it runs.
         </dd></div>
+        <div><dt><Icon name="trophy" size={18} /> Weekly library event</dt><dd>
+          A new goal every Monday: read pages, hire staff, open crates or spend time in the library. Hit three milestones for gems, a boost, and finally 60 gems and a free Gilded Reliquary.
+          Unclaimed rewards don't carry over, so claim them before the countdown ends.
+        </dd></div>
         <div><dt><Icon name="calendar" size={18} /> Daily reward</dt><dd>Claim once a day in the Quests tab. Come back on consecutive days to climb the seven-day track.</dd></div>
         <div><dt><Icon name="volume" size={18} /> While you're away</dt><dd>Your staff keep reading at half speed for up to two hours. Close the tab, come back later, collect.</dd></div>
       </dl>

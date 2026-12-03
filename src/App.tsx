@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { EDITION_MIN_PAGES } from "./game/data";
-import { dailyStatus, eventGiftReady, nextGoal, todayKey } from "./game/engine";
+import { dailyStatus, eventGiftReady, nextGoal, todayKey, weeklyClaimable } from "./game/engine";
 import { fmt, fmtTime } from "./game/format";
 import { game } from "./game/store";
 import BookButton from "./ui/BookButton";
@@ -53,7 +53,7 @@ export default function App() {
   const boostLeft = Math.max(0, (s.boostUntil - now) / 1000);
   const goal = nextGoal(s);
   const badges: Partial<Record<Tab, number>> = {
-    quests: dailyStatus(s, todayKey()).canClaim ? 1 : 0,
+    quests: (dailyStatus(s, todayKey()).canClaim ? 1 : 0) + weeklyClaimable(s, now),
     edition: s.runPages >= EDITION_MIN_PAGES ? 1 : 0,
     festival: ev && eventGiftReady(s, todayKey(), now) ? 1 : 0,
   };
