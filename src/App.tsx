@@ -19,7 +19,8 @@ import Quests from "./ui/Quests";
 import Settings from "./ui/Settings";
 import Story from "./ui/Story";
 import Shop from "./ui/Shop";
-import { useGame } from "./ui/hooks";
+import { promptInstall } from "./game/install";
+import { useGame, useInstall } from "./ui/hooks";
 
 type Tab = "shop" | "library" | "codes" | "quests" | "story" | "edition" | "festival" | "guide" | "settings";
 
@@ -37,6 +38,7 @@ export default function App() {
   const snap = useGame();
   const { s, d, now, rush, ev } = snap;
   const [tab, setTab] = useState<Tab>("shop");
+  const install = useInstall();
 
   useEffect(() => {
     let last = Date.now();
@@ -92,6 +94,7 @@ export default function App() {
           {s.editions > 0 && <span className="chip ed" title="Editions"><Icon name="crown" size={18} /> <b>{s.editions}</b></span>}
         </div>
         <div className="top-actions">
+          {install === "promptable" && <button className="icon-btn" onClick={() => void promptInstall()} aria-label="Install the app" title="Install the app"><Icon name="download" size={22} /></button>}
           <button className={"icon-btn" + (s.ambient.on ? " on" : "")} onClick={() => game.toggleAmbient()} aria-pressed={s.ambient.on} aria-label="Ambient sound" title={s.ambient.on ? "Ambient sound: on" : "Ambient sound: off"}><Icon name="music" size={22} /></button>
           <button className={"icon-btn" + (tab === "guide" ? " on" : "")} onClick={() => setTab(tab === "guide" ? "shop" : "guide")} aria-label="How to play" title="How to play"><Icon name="help" size={22} /></button>
           <button className={"icon-btn" + (tab === "settings" ? " on" : "")} onClick={() => setTab(tab === "settings" ? "shop" : "settings")} aria-label="Settings" title="Settings"><Icon name="gear" size={22} /></button>

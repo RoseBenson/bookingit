@@ -1,16 +1,34 @@
 import { useState } from "react";
+import { promptInstall } from "../game/install";
 import { MOODS } from "../game/moods";
 import { game, type Snapshot } from "../game/store";
 import { Icon } from "./Icon";
+import { useInstall } from "./hooks";
 
 export default function Settings({ snap }: { snap: Snapshot }) {
   const { s } = snap;
   const [sure, setSure] = useState(false);
   const [text, setText] = useState("");
   const [note, setNote] = useState("");
+  const install = useInstall();
 
   return (
     <div className="panel-body">
+      {install !== "unavailable" && (
+        <div className="card row between wrap">
+          <div>
+            <div className="title">Install the app</div>
+            <div className="sub">
+              {install === "installed" && "Booking It is installed on this device. It also opens without a connection."}
+              {install === "promptable" && "Add Booking It to your home screen or desktop. It opens in its own window and works offline."}
+              {install === "ios" && "On iPhone or iPad: tap the Share button in Safari, then Add to Home Screen."}
+            </div>
+          </div>
+          {install === "promptable" && <button className="cta small" onClick={() => void promptInstall()}><Icon name="download" size={16} /> Install</button>}
+          {install === "installed" && <span className="tag ok"><Icon name="check" size={14} /> Installed</span>}
+        </div>
+      )}
+
       <div className="card row between">
         <div>
           <div className="title">Sound effects</div>
