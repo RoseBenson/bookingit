@@ -16,6 +16,7 @@ export interface Save {
   ach: string[]; // unlocked achievement ids
   boostUntil: number; // epoch ms: 2x pages until then
   daily: { last: string; streak: number };
+  story: { read: number }; // chapters of the story the player has read
   /** Today's quest progress; starts over when the date changes. */
   quest: { day: string; clicks: number; staff: number; crates: number; minutes: number; claimed: boolean[]; bonus: boolean };
   lastSeen: number; // epoch ms

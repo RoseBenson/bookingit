@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { EDITION_MIN_PAGES } from "./game/data";
 import { dailyStatus, eventGiftReady, nextGoal, questsClaimable, todayKey, weeklyClaimable } from "./game/engine";
+import { storyUnread } from "./game/story";
 import { fmt, fmtTime } from "./game/format";
 import { game } from "./game/store";
 import BookButton from "./ui/BookButton";
@@ -16,16 +17,18 @@ import Library from "./ui/Library";
 import { RevealModal, Toasts, WelcomeModal } from "./ui/Overlays";
 import Quests from "./ui/Quests";
 import Settings from "./ui/Settings";
+import Story from "./ui/Story";
 import Shop from "./ui/Shop";
 import { useGame } from "./ui/hooks";
 
-type Tab = "shop" | "library" | "codes" | "quests" | "edition" | "festival" | "guide" | "settings";
+type Tab = "shop" | "library" | "codes" | "quests" | "story" | "edition" | "festival" | "guide" | "settings";
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: "shop", label: "Shop", icon: "cart" },
   { id: "library", label: "Library", icon: "shelf" },
   { id: "codes", label: "Codes", icon: "ticket" },
   { id: "quests", label: "Quests", icon: "trophy" },
+  { id: "story", label: "Story", icon: "book" },
   { id: "edition", label: "Edition", icon: "crown" },
   { id: "festival", label: "Festival", icon: "calendar" },
 ];
@@ -54,7 +57,7 @@ export default function App() {
   }, []);
 
   // the tab title shows what is waiting, so a background tab can pull a player back
-  const waiting = (dailyStatus(s, todayKey()).canClaim ? 1 : 0) + questsClaimable(s, now) + weeklyClaimable(s, now);
+  const waiting = (dailyStatus(s, todayKey()).canClaim ? 1 : 0) + questsClaimable(s, now) + weeklyClaimable(s, now) + storyUnread(s);
   useEffect(() => {
     document.title = rush.active ? "Reading Rush is on! · Booking It" : waiting > 0 ? `(${waiting}) Rewards waiting · Booking It` : "Booking It";
   }, [rush.active, waiting]);
@@ -63,6 +66,7 @@ export default function App() {
   const goal = nextGoal(s);
   const badges: Partial<Record<Tab, number>> = {
     quests: (dailyStatus(s, todayKey()).canClaim ? 1 : 0) + weeklyClaimable(s, now) + questsClaimable(s, now),
+    story: storyUnread(s),
     edition: s.runPages >= EDITION_MIN_PAGES ? 1 : 0,
     festival: ev && eventGiftReady(s, todayKey(), now) ? 1 : 0,
   };
@@ -142,6 +146,7 @@ export default function App() {
             {tab === "library" && <Library snap={snap} />}
             {tab === "codes" && <Codes snap={snap} />}
             {tab === "quests" && <Quests snap={snap} />}
+            {tab === "story" && <Story snap={snap} />}
             {tab === "edition" && <Edition snap={snap} />}
             {tab === "festival" && <EventPanel snap={snap} />}
             {tab === "guide" && <Guide />}

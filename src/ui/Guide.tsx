@@ -43,6 +43,7 @@ export default function Guide() {
           A new goal every Monday: read pages, hire staff, open crates or spend time in the library. Hit three milestones for gems, a boost, and finally 60 gems and a free Gilded Reliquary.
           Unclaimed rewards don't carry over, so claim them before the countdown ends.
         </dd></div>
+        <div><dt><Icon name="book" size={18} /> Story</dt><dd>The tale of the Hollow Archive, told in ten chapters. A new chapter opens as your lifetime pages grow, and reading each one in the Story tab pays gems. New editions never lock chapters again.</dd></div>
         <div><dt><Icon name="trophy" size={18} /> Daily quests</dt><dd>Three small goals that change at midnight. Claim each for gems, then finish all three for a bonus. The Coming up list under the tome shows what is on and what is next.</dd></div>
         <div><dt><Icon name="calendar" size={18} /> Daily reward</dt><dd>Claim once a day in the Quests tab. Come back on consecutive days to climb the seven-day track. Miss a day and the streak starts over.</dd></div>
         <div><dt><Icon name="music" size={18} /> Sound moods</dt><dd>

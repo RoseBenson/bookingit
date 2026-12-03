@@ -4,6 +4,7 @@ import * as E from "./engine";
 import { EVENTS, WEEKLY_REWARDS, currentEvent, live, nextEvent, rushStatus, weekEnd, weeklyEvent, type ActiveEvent, type GameEvent, type WeeklyDef } from "./events";
 import { autoMood, moodById, type MoodId } from "./moods";
 import { play } from "./sfx";
+import { readChapter, storyUnlocked } from "./story";
 import type { Derived, Save } from "./types";
 
 const KEY = "bookworm-tycoon-save-v1";
@@ -117,6 +118,10 @@ class Game {
   private weeklyCheck(prev: Save, next: Save, now: number) {
     if (E.weeklyReached(next, now) > E.weeklyReached(prev, now)) {
       this.toast("Weekly milestone reached! Claim your reward in the Quests tab.", "good");
+      this.sfx("achieve");
+    }
+    if (storyUnlocked(next) > storyUnlocked(prev)) {
+      this.toast("A new chapter of the story is open. Find it in the Story tab.", "good");
       this.sfx("achieve");
     }
     if (E.questsDone(next, now) > E.questsDone(prev, now)) {
@@ -242,6 +247,15 @@ class Game {
     this.commit(r.save);
     this.toast(`Daily reward: ${r.gems} gems and ${Math.floor(r.pages).toLocaleString()} pages`, "good");
     this.sfx("code");
+  }
+
+  readChapter() {
+    const r = readChapter(this.s);
+    if (!r) return null;
+    this.commit(r.save);
+    this.toast(`Chapter ${r.chapter.id} read: +${r.chapter.gems} gems`, "good");
+    this.sfx("code");
+    return r.chapter.id;
   }
 
   claimQuest(i: number) {

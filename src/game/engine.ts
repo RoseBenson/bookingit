@@ -7,6 +7,7 @@ import {
   weeklyEvent, type WeeklyMetric,
 } from "./events";
 import { DEFAULT_AMBIENT, MOOD_IDS } from "./moods";
+import { CHAPTERS } from "./story";
 import { QUEST_BONUS, QUEST_REWARD, dailyQuests, type QuestDef, type QuestMetric } from "./quests";
 import type { Derived, Reward, Save } from "./types";
 
@@ -20,6 +21,7 @@ export function newSave(now = Date.now()): Save {
     boostUntil: 0, daily: { last: "", streak: 0 }, lastSeen: now, sound: true, created: now,
     event: { key: "", tokens: 0, gift: "", clickAcc: 0, timeAcc: 0 },
     weekly: { key: "", progress: 0, claimed: [false, false, false] },
+    story: { read: 0 },
     quest: { day: "", clicks: 0, staff: 0, crates: 0, minutes: 0, claimed: [false, false, false], bonus: false },
     ambient: { ...DEFAULT_AMBIENT },
   };
@@ -52,6 +54,7 @@ export function parseSave(raw: string | null, now = Date.now()): Save {
         volume: typeof o.ambient?.volume === "number" && isFinite(o.ambient.volume) ? Math.min(1, Math.max(0, o.ambient.volume)) : DEFAULT_AMBIENT.volume,
         mood: o.ambient?.mood === "auto" || MOOD_IDS.includes(o.ambient?.mood as never) ? (o.ambient!.mood as string) : "auto",
       },
+      story: { read: Math.min(CHAPTERS.length, Math.floor(num(o.story?.read))) },
       quest: {
         day: typeof o.quest?.day === "string" ? o.quest.day : "",
         clicks: num(o.quest?.clicks), staff: num(o.quest?.staff), crates: num(o.quest?.crates), minutes: num(o.quest?.minutes),

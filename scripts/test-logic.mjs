@@ -10,7 +10,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dir = mkdtempSync(join(tmpdir(), "bookworm-"));
 const out = join(dir, "game.mjs");
 await build({
-  stdin: { contents: `export * from "./src/game/engine"; export * from "./src/game/data"; export * from "./src/game/events"; export * from "./src/game/moods"; export * from "./src/game/quests";`, resolveDir: root, loader: "ts" },
+  stdin: { contents: `export * from "./src/game/engine"; export * from "./src/game/data"; export * from "./src/game/events"; export * from "./src/game/moods"; export * from "./src/game/quests"; export * from "./src/game/story";`, resolveDir: root, loader: "ts" },
   bundle: true, format: "esm", platform: "node", outfile: out, logLevel: "error",
 });
 const g = await import(pathToFileURL(out).href);
@@ -583,6 +583,44 @@ test("streak info: alive after yesterday, broken after a gap", () => {
   assert.deepEqual(g.streakInfo(s, "2026-06-10"), { days: 1, claimedToday: true, alive: true });
   assert.deepEqual(g.streakInfo(s, "2026-06-11"), { days: 1, claimedToday: false, alive: true });
   assert.deepEqual(g.streakInfo(s, "2026-06-13"), { days: 0, claimedToday: false, alive: false });
+});
+
+// ---------- the story ----------
+console.log("story");
+test("chapters are in order, open with more lifetime pages, and the first is open from the start", () => {
+  assert.equal(g.CHAPTERS.length, 10);
+  g.CHAPTERS.forEach((c, i) => {
+    assert.equal(c.id, i + 1);
+    assert.ok(c.title && c.teaser && c.text.length >= 2 && c.text.every((p) => p.length > 40), "chapter " + c.id + " has text");
+    if (i > 0) assert.ok(c.at > g.CHAPTERS[i - 1].at, "thresholds rise");
+  });
+  assert.equal(g.storyUnlocked(g.newSave(0)), 1);
+  assert.equal(g.storyUnlocked({ ...g.newSave(0), lifePages: 300 }), 2);
+  assert.equal(g.storyUnlocked({ ...g.newSave(0), lifePages: 299 }), 1);
+  assert.equal(g.storyUnlocked({ ...g.newSave(0), lifePages: 1e15 }), 10);
+});
+test("reading a chapter pays its gems once and moves on to the next", () => {
+  let s = { ...g.newSave(0), lifePages: 400 };
+  assert.equal(g.storyUnread(s), 2);
+  const a = g.readChapter(s);
+  assert.equal(a.chapter.id, 1);
+  assert.equal(a.save.gems, 3);
+  assert.equal(g.storyUnread(a.save), 1);
+  const b = g.readChapter(a.save);
+  assert.equal(b.chapter.id, 2);
+  assert.equal(b.save.gems, 6);
+  assert.equal(g.readChapter(b.save), null, "chapter 3 is still locked");
+  assert.equal(g.nextChapter(b.save).id, 3);
+});
+test("a new edition does not take chapters away, and progress survives saving", () => {
+  let s = { ...g.newSave(0), lifePages: 5e6, runPages: 5e6, pages: 5e6 };
+  s = g.rebirth(s);
+  assert.ok(g.storyUnlocked(s) >= 6, "lifetime pages are kept");
+  s = { ...s, story: { read: 4 } };
+  assert.equal(g.parseSave(JSON.stringify(s), 0).story.read, 4);
+  assert.equal(g.parseSave(JSON.stringify({ story: { read: 999 } }), 0).story.read, 10);
+  assert.equal(g.parseSave(JSON.stringify({ story: { read: "x" } }), 0).story.read, 0);
+  assert.equal(g.parseSave("{}", 0).story.read, 0); // saves from before the story
 });
 
 console.log(`\n${passed} tests passed${process.exitCode ? ", some FAILED" : ""}`);
