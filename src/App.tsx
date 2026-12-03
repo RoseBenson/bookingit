@@ -42,7 +42,9 @@ export default function App() {
       last = n;
     }, 100);
     const onVisible = () => {
-      if (document.visibilityState === "visible") { last = Date.now(); game.resume(); } else game.save();
+      const visible = document.visibilityState === "visible";
+      game.audioVisible(visible);
+      if (visible) { last = Date.now(); game.resume(); } else game.save();
     };
     const onLeave = () => game.save();
     document.addEventListener("visibilitychange", onVisible);
@@ -79,6 +81,7 @@ export default function App() {
           {s.editions > 0 && <span className="chip ed" title="Editions"><Icon name="crown" size={18} /> <b>{s.editions}</b></span>}
         </div>
         <div className="top-actions">
+          <button className={"icon-btn" + (s.ambient.on ? " on" : "")} onClick={() => game.toggleAmbient()} aria-pressed={s.ambient.on} aria-label="Ambient sound" title={s.ambient.on ? "Ambient sound: on" : "Ambient sound: off"}><Icon name="music" size={22} /></button>
           <button className={"icon-btn" + (tab === "guide" ? " on" : "")} onClick={() => setTab(tab === "guide" ? "shop" : "guide")} aria-label="How to play" title="How to play"><Icon name="help" size={22} /></button>
           <button className={"icon-btn" + (tab === "settings" ? " on" : "")} onClick={() => setTab(tab === "settings" ? "shop" : "settings")} aria-label="Settings" title="Settings"><Icon name="gear" size={22} /></button>
         </div>
@@ -116,6 +119,7 @@ export default function App() {
             <Icon name="clock" size={16} />
             {rush.active ? <span><b>Reading Rush!</b> 2x pages · {fmtTime(rush.seconds)} left</span> : <span>Next Reading Rush in {fmtTime(rush.seconds)}</span>}
           </div>
+          {snap.mood.playing && <div className="nowplaying" aria-label={`Ambient sound: ${snap.mood.name}`}><span className="eq" aria-hidden><i /><i /><i /></span>{snap.mood.name}</div>}
           {boostLeft > 0 && <div className="boost-pill"><Icon name="bolt" size={16} /> Boost 2x · {fmtTime(boostLeft)}</div>}
         </section>
 

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { MOODS } from "../game/moods";
 import { game, type Snapshot } from "../game/store";
 import { Icon } from "./Icon";
 
@@ -16,6 +17,36 @@ export default function Settings({ snap }: { snap: Snapshot }) {
           <div className="sub">Little blips when you click, buy and open crates.</div>
         </div>
         <button className="mini" onClick={() => game.toggleSound()} aria-pressed={s.sound}><Icon name={s.sound ? "volume" : "mute"} size={16} /> {s.sound ? "On" : "Off"}</button>
+      </div>
+
+      <div className="card">
+        <div className="row between">
+          <div>
+            <div className="title">Ambient sound</div>
+            <div className="sub">A quiet, changing soundscape for the library. Off by default.</div>
+          </div>
+          <button className="mini" onClick={() => game.toggleAmbient()} aria-pressed={s.ambient.on}><Icon name="music" size={16} /> {s.ambient.on ? "On" : "Off"}</button>
+        </div>
+        <label className="vol">
+          <span>Volume</span>
+          <input type="range" min={0} max={1} step={0.05} value={s.ambient.volume} onChange={(e) => game.setAmbientVolume(+e.target.value)} aria-label="Ambient volume" />
+        </label>
+        <div className="title small">Mood</div>
+        <ul className="moods">
+          <li>
+            <button className={s.ambient.mood === "auto" ? "on" : ""} aria-pressed={s.ambient.mood === "auto"} onClick={() => game.setAmbientMood("auto")}>
+              <strong>Auto</strong><span>Follows the time of day, and any festival.{s.ambient.on ? ` Now: ${snap.mood.name}.` : ""}</span>
+            </button>
+          </li>
+          {MOODS.map((m) => (
+            <li key={m.id}>
+              <button className={s.ambient.mood === m.id ? "on" : ""} aria-pressed={s.ambient.mood === m.id} onClick={() => game.setAmbientMood(m.id)}>
+                <strong>{m.name}</strong><span>{m.blurb}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="hint">The Reading Rush adds a gentle pulse. Sound pauses when this tab is hidden.</p>
       </div>
 
       <div className="card">

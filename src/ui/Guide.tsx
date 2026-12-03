@@ -44,6 +44,10 @@ export default function Guide() {
           Unclaimed rewards don't carry over, so claim them before the countdown ends.
         </dd></div>
         <div><dt><Icon name="calendar" size={18} /> Daily reward</dt><dd>Claim once a day in the Quests tab. Come back on consecutive days to climb the seven-day track.</dd></div>
+        <div><dt><Icon name="music" size={18} /> Sound moods</dt><dd>
+          Turn on ambient sound with the music button in the header. The soundscape follows the time of day (first light, the reading room, by the fire, midnight) and switches to its own
+          sound for each festival. You can pick a mood yourself in Settings. It's off until you turn it on.
+        </dd></div>
         <div><dt><Icon name="volume" size={18} /> While you're away</dt><dd>Your staff keep reading at half speed for up to two hours. Close the tab, come back later, collect.</dd></div>
       </dl>
 

@@ -40,6 +40,7 @@ export default function Intro({ open }: { open: boolean }) {
           ))}
         </ol>
         <button ref={btn} className="cta big" onClick={() => game.closeIntro()}>Open the doors</button>
+        <button className="mini center" onClick={() => { game.setAmbient(true); game.closeIntro(); }}><Icon name="music" size={16} /> Open the doors with ambient sound</button>
         <p className="fine">Free to play, no account. Your progress is saved in this browser. A fan-made game, not affiliated with Roblox.</p>
       </div>
     </div>

@@ -237,12 +237,32 @@ h1, h2, h3, p, dl, dd, ol, ul { margin: 0; }
 @keyframes bounce { 0% { transform: scale(0.4) rotate(-10deg); } 60% { transform: scale(1.08) rotate(3deg); } 100% { transform: scale(1) rotate(0); } }
 .reveal-title { font: 700 24px/1.15 var(--display); letter-spacing: 0.06em; }
 
+/* ---------- ambient sound ---------- */
+.nowplaying { display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px; border: 1px solid var(--line-2); border-radius: 999px; font-size: 13px; color: var(--muted); }
+.eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+.eq i { width: 3px; background: var(--gold); border-radius: 1px; animation: eq 1.1s ease-in-out infinite; }
+.eq i:nth-child(1) { height: 5px; animation-delay: -0.4s; }
+.eq i:nth-child(2) { height: 11px; animation-delay: -0.1s; }
+.eq i:nth-child(3) { height: 7px; animation-delay: -0.7s; }
+@keyframes eq { 50% { transform: scaleY(0.35); } }
+.vol { display: flex; align-items: center; gap: 12px; font-size: 13.5px; color: var(--muted); }
+.vol input { flex: 1; accent-color: var(--gold); }
+.title.small { font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
+.moods { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.moods button { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 2px; padding: 9px 11px; text-align: left; background: #0d0a14; border: 1px solid var(--line); border-radius: 8px; color: var(--text); }
+.moods button:hover { border-color: var(--line-2); }
+.moods button.on { border-color: var(--gold); background: #2a2012; }
+.moods strong { font-size: 13.5px; }
+.moods span { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.mini.center { align-self: center; }
+
 /* ---------- small screens ---------- */
 @media (max-width: 900px) {
   .layout { grid-template-columns: 1fr; padding: 14px; }
   .stage { position: static; }
   .panel-scroll { max-height: none; }
   .crates { grid-template-columns: 1fr; }
+  .moods { grid-template-columns: 1fr; }
   .brand { font-size: 18px; letter-spacing: 0.16em; }
   .top, .banner { padding-left: 14px; padding-right: 14px; }
 }
