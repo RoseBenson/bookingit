@@ -5,6 +5,31 @@ import { game, type Snapshot } from "../game/store";
 import BookCover from "./BookCover";
 import { Icon } from "./Icon";
 
+/** A leather-strapped trunk. The gilded one has gold trim and a bright keyhole. */
+function CrateArt({ gilded }: { gilded: boolean }) {
+  const id = gilded ? "g" : "p";
+  const wood = gilded ? ["#3a1426", "#230a16"] : ["#5a3a22", "#3a2414"];
+  const trim = gilded ? "url(#crate-foil)" : "#a8793a";
+  return (
+    <svg viewBox="0 0 96 76" width="92" aria-hidden>
+      <defs>
+        <linearGradient id={"crate-wood-" + id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={wood[0]} /><stop offset="1" stopColor={wood[1]} /></linearGradient>
+        <linearGradient id="crate-foil" gradientUnits="userSpaceOnUse" x1="4" y1="4" x2="92" y2="72"><stop offset="0" stopColor="#f2d38a" /><stop offset="0.5" stopColor="#c8963c" /><stop offset="1" stopColor="#f0cf84" /></linearGradient>
+      </defs>
+      <ellipse cx="48" cy="70" rx="38" ry="4.5" fill="#000" opacity="0.4" />
+      <path d="M8 30h80v34a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z" fill={"url(#crate-wood-" + id + ")"} stroke="#07040c" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M6 20a8 8 0 0 1 8-8h68a8 8 0 0 1 8 8v10H6z" fill={"url(#crate-wood-" + id + ")"} stroke="#07040c" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M26 12v56M70 12v56" stroke={trim} strokeWidth="4" opacity="0.9" />
+      <path d="M6 30h84" stroke={trim} strokeWidth="3.5" />
+      <path d="M12 20h72" stroke="#fff" strokeOpacity="0.08" strokeWidth="2" />
+      <rect x="40" y="24" width="16" height="16" rx="3" fill={trim} stroke="#07040c" strokeWidth="2.5" />
+      <circle cx="48" cy="31" r="2.6" fill={gilded ? "#ffe9a8" : "#2a1808"} />
+      <path d="M48 32v5" stroke={gilded ? "#ffe9a8" : "#2a1808"} strokeWidth="2" strokeLinecap="round" />
+      {[[11, 17], [85, 17], [11, 62], [85, 62]].map(([x, y]) => <circle key={x + "-" + y} cx={x} cy={y} r="2" fill={trim} />)}
+    </svg>
+  );
+}
+
 export default function Library({ snap }: { snap: Snapshot }) {
   const { s, d, now } = snap;
   const owned = Object.keys(s.books).length;
@@ -28,12 +53,7 @@ export default function Library({ snap }: { snap: Snapshot }) {
           const can = isPlain ? s.pages >= cost : s.gems >= GILDED_GEM_COST;
           return (
             <div key={c.id} className={"crate " + c.id}>
-              <svg viewBox="0 0 80 64" width="84" aria-hidden>
-                <path d="M6 22h68v38a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill={isPlain ? "#c98d4f" : "#f3b73b"} stroke="#2b2a4c" strokeWidth="4" />
-                <path d="M2 12a3 3 0 0 1 3-3h70a3 3 0 0 1 3 3v10H2z" fill={isPlain ? "#e0a967" : "#ffd36b"} stroke="#2b2a4c" strokeWidth="4" />
-                <path d="M34 22h12v14H34z" fill="#2b2a4c" />
-                {!isPlain && <path d="m40 4 3 6h-6z" fill="#ff5d8f" stroke="#2b2a4c" strokeWidth="2" />}
-              </svg>
+              <CrateArt gilded={!isPlain} />
               <div className="title">{c.name}</div>
               <div className="sub">{c.blurb}</div>
               <button className={"cta" + (isPlain ? "" : " gem")} disabled={!can} onClick={() => game.openCrate(c.id)}>

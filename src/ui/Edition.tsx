@@ -22,9 +22,22 @@ export default function Edition({ snap }: { snap: Snapshot }) {
 
       <div className="card">
         <div className="title">Publish a New Edition</div>
-        <p className="sub">
-          Start your library over with a permanent bonus. You lose your pages, staff and upgrades. You keep your books, gems, codes and achievements.
-        </p>
+        <p className="sub">Start your library over with a permanent bonus to every page you will ever read.</p>
+        <div className="editions-compare" aria-label="Pages multiplier before and after">
+          <div><span className="k">Now</span><span className="v">x{snap.d.editionMult.toFixed(1)}</span></div>
+          <span className="arrow" aria-hidden>&rarr;</span>
+          <div className="after"><span className="k">{gain >= 1 ? "After publishing" : "With your first edition"}</span><span className="v">x{(1 + (s.editions + Math.max(1, gain)) * EDITION_BONUS).toFixed(1)}</span></div>
+        </div>
+        <div className="keeplose">
+          <div>
+            <h3>You start over with</h3>
+            <ul><li><Icon name="x" size={15} /> Pages</li><li><Icon name="x" size={15} /> Staff</li><li><Icon name="x" size={15} /> Upgrades</li></ul>
+          </div>
+          <div className="keep">
+            <h3>You keep</h3>
+            <ul><li><Icon name="check" size={15} /> Books and shelves</li><li><Icon name="check" size={15} /> Gems and codes</li><li><Icon name="check" size={15} /> Achievements and story</li></ul>
+          </div>
+        </div>
         {gain >= 1 ? (
           <>
             <p className="msg ok">You would earn <strong>{gain}</strong> edition{gain === 1 ? "" : "s"} (+{gain * EDITION_BONUS * 100}%).</p>

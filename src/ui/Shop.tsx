@@ -3,6 +3,9 @@ import { GENS, MILESTONES, UPGRADES, genCost } from "../game/data";
 import { genMultiplier, maxAffordable } from "../game/engine";
 import { fmt } from "../game/format";
 import { game, type Snapshot } from "../game/store";
+import { Icon, type IconName } from "./Icon";
+
+const ROLE_ICON: Record<string, IconName> = { scribe: "pencil", reader: "book", alcove: "mug", society: "ticket", archivist: "shelf", engine: "gear", stacks: "lock", infinite: "star" };
 
 type Qty = 1 | 10 | "max";
 
@@ -38,7 +41,7 @@ export default function Shop({ snap }: { snap: Snapshot }) {
           const next = MILESTONES.find((m) => m > s.gens[i]);
           return (
             <li key={g.id} className={"item" + (can ? " can" : "")}>
-              <span className="badge">{g.name[0]}</span>
+              <span className="badge"><Icon name={ROLE_ICON[g.id] ?? "book"} size={22} /></span>
               <div className="grow">
                 <div className="title">{g.name} <span className="owned">x{s.gens[i]}</span></div>
                 <div className="sub">{g.blurb}</div>
@@ -46,6 +49,7 @@ export default function Shop({ snap }: { snap: Snapshot }) {
                   {fmt(per(i))} pages/s each{s.gens[i] > 0 ? `, ${fmt(per(i) * s.gens[i])}/s total` : ""}
                   {next ? ` · doubles at ${next}` : ""}
                 </div>
+                {!can && <div className="meter" role="progressbar" aria-label="Pages saved towards this purchase" aria-valuenow={Math.floor((s.pages / cost) * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: Math.min(100, (s.pages / cost) * 100) + "%" }} /></div>}
               </div>
               <button className="buy" disabled={!can} onClick={() => game.buyGen(i, qty === "max" ? "max" : qty)} aria-label={`Buy ${n} ${g.name} for ${fmt(cost)} pages`}>
                 <span className="buy-n">Buy {n > 1 ? n : ""}</span>
@@ -65,6 +69,7 @@ export default function Shop({ snap }: { snap: Snapshot }) {
             <div className="grow">
               <div className="title">{u.name}</div>
               <div className="sub">{u.blurb}</div>
+              {s.pages < u.cost && <div className="meter" role="progressbar" aria-label="Pages saved towards this purchase" aria-valuenow={Math.floor((s.pages / u.cost) * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: Math.min(100, (s.pages / u.cost) * 100) + "%" }} /></div>}
             </div>
             <button className="buy" disabled={s.pages < u.cost} onClick={() => game.buyUpgrade(u.id)} aria-label={`Buy ${u.name} for ${fmt(u.cost)} pages`}>
               <span className="buy-n">Buy</span><span className="buy-c">{fmt(u.cost)}</span>
