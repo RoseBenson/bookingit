@@ -56,3 +56,8 @@ The rules are plain functions with no interface code in `src/game/engine.ts`, an
 ## Notes
 
 Fonts are bundled, so the game makes no requests to third parties. Sound effects and ambient sound are generated in the browser. Booking It is a free fan-made game and is not affiliated with Roblox.
+
+## More from this collection
+
+- [Education technology solutions](https://github.com/RoseBenson/edtech-solutions): tools for teachers and young learners, covering lesson planning, marking, reading and quiz games.
+- [App showcase](https://github.com/RoseBenson/app-showcase): web apps for planning, decisions, compliance, health information, creativity and play.
