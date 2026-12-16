@@ -1,5 +1,9 @@
 # Booking It
 
+**Play it now: https://rosebenson.github.io/bookingit/**
+
+**What it is.** A cosy idle game about reviving an abandoned library. It is quick to pick up, rewards short visits and keeps going while you are away. It also shows how a game with codes, crates, daily rewards and seasonal events can be built to run entirely in the browser, with no account and no server. Progress saves on your own device.
+
 A dark, library-themed idle game with the hooks of a Roblox "codes" game. You inherit a hundred-year-empty library: read pages, hire staff, open crates to collect books, redeem codes, and catch the seasonal festivals. It plays in your browser, has no accounts, and saves on your own device.
 
 ## How to play
