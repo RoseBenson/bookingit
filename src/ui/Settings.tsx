@@ -4,6 +4,7 @@ import { MOODS } from "../game/moods";
 import { game, type Snapshot } from "../game/store";
 import { Icon } from "./Icon";
 import { useInstall } from "./hooks";
+import { setContrast, setMotion, setTheme, usePrefs, type MotionPref } from "./theme";
 
 export default function Settings({ snap }: { snap: Snapshot }) {
   const { s } = snap;
@@ -11,9 +12,33 @@ export default function Settings({ snap }: { snap: Snapshot }) {
   const [text, setText] = useState("");
   const [note, setNote] = useState("");
   const install = useInstall();
+  const prefs = usePrefs();
 
   return (
     <div className="panel-body">
+      <div className="card">
+        <div className="title">Display</div>
+        <div className="set-row">
+          <div><div className="strong">Colour theme</div><div className="sub">Light is the default. Your choice is remembered on this device.</div></div>
+          <div className="seg" role="group" aria-label="Colour theme">
+            <button className={prefs.theme === "light" ? "on" : ""} aria-pressed={prefs.theme === "light"} onClick={() => setTheme("light")}>Light</button>
+            <button className={prefs.theme === "dark" ? "on" : ""} aria-pressed={prefs.theme === "dark"} onClick={() => setTheme("dark")}>Dark</button>
+          </div>
+        </div>
+        <div className="set-row">
+          <div><div className="strong">High contrast</div><div className="sub">Black and yellow, with no glow, for the clearest possible text.</div></div>
+          <button className="mini" onClick={() => setContrast(!prefs.contrast)} aria-pressed={prefs.contrast}>{prefs.contrast ? "On" : "Off"}</button>
+        </div>
+        <div className="set-row">
+          <div><div className="strong">Motion</div><div className="sub">Controls the glow animation, page bursts and the crate reveal.</div></div>
+          <div className="seg" role="group" aria-label="Motion">
+            {([["auto", "Device"], ["full", "Full"], ["reduced", "Reduced"]] as [MotionPref, string][]).map(([v, label]) => (
+              <button key={v} className={prefs.motion === v ? "on" : ""} aria-pressed={prefs.motion === v} onClick={() => setMotion(v)}>{label}</button>
+            ))}
+          </div>
+        </div>
+      </div>
+
       {install !== "unavailable" && (
         <div className="card row between wrap">
           <div>

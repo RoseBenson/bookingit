@@ -1,8 +1,8 @@
 // Lets the game open without a connection once it has been visited.
 // Pages are fetched fresh when online (so updates arrive), and fall back to the saved copy offline.
 // The built files have hashed names, so they are saved once and reused.
-const CACHE = "bookingit-v1";
-const SHELL = ["./", "./favicon.svg", "./manifest.webmanifest", "./icon-192.png"];
+const CACHE = "bookingit-v2";
+const SHELL = ["./", "./favicon.svg", "./manifest.webmanifest", "./icon-192.png", "./theme-init.js"];
 
 // Saves the page plus every script, style and font it uses, so the whole game works offline, not just what was seen.
 async function precache() {

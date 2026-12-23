@@ -5,27 +5,19 @@ import { game, type Snapshot } from "../game/store";
 import BookCover from "./BookCover";
 import { Icon } from "./Icon";
 
-/** A leather-strapped trunk. The gilded one has gold trim and a bright keyhole. */
-function CrateArt({ gilded }: { gilded: boolean }) {
-  const id = gilded ? "g" : "p";
-  const wood = gilded ? ["#3a1426", "#230a16"] : ["#5a3a22", "#3a2414"];
-  const trim = gilded ? "url(#crate-foil)" : "#a8793a";
+/** A neon-trimmed crate. The gilded one glows amber and magenta, with a lit keyhole. */
+export function CrateArt({ gilded, size = 92 }: { gilded: boolean; size?: number }) {
+  const edge = gilded ? "#ffc23a" : "#3fd0ff", spark = gilded ? "#ff7ab9" : "#ffc95a";
   return (
-    <svg viewBox="0 0 96 76" width="92" aria-hidden>
-      <defs>
-        <linearGradient id={"crate-wood-" + id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={wood[0]} /><stop offset="1" stopColor={wood[1]} /></linearGradient>
-        <linearGradient id="crate-foil" gradientUnits="userSpaceOnUse" x1="4" y1="4" x2="92" y2="72"><stop offset="0" stopColor="#f2d38a" /><stop offset="0.5" stopColor="#c8963c" /><stop offset="1" stopColor="#f0cf84" /></linearGradient>
-      </defs>
-      <ellipse cx="48" cy="70" rx="38" ry="4.5" fill="#000" opacity="0.4" />
-      <path d="M8 30h80v34a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z" fill={"url(#crate-wood-" + id + ")"} stroke="#07040c" strokeWidth="3" strokeLinejoin="round" />
-      <path d="M6 20a8 8 0 0 1 8-8h68a8 8 0 0 1 8 8v10H6z" fill={"url(#crate-wood-" + id + ")"} stroke="#07040c" strokeWidth="3" strokeLinejoin="round" />
-      <path d="M26 12v56M70 12v56" stroke={trim} strokeWidth="4" opacity="0.9" />
-      <path d="M6 30h84" stroke={trim} strokeWidth="3.5" />
-      <path d="M12 20h72" stroke="#fff" strokeOpacity="0.08" strokeWidth="2" />
-      <rect x="40" y="24" width="16" height="16" rx="3" fill={trim} stroke="#07040c" strokeWidth="2.5" />
-      <circle cx="48" cy="31" r="2.6" fill={gilded ? "#ffe9a8" : "#2a1808"} />
-      <path d="M48 32v5" stroke={gilded ? "#ffe9a8" : "#2a1808"} strokeWidth="2" strokeLinecap="round" />
-      {[[11, 17], [85, 17], [11, 62], [85, 62]].map(([x, y]) => <circle key={x + "-" + y} cx={x} cy={y} r="2" fill={trim} />)}
+    <svg viewBox="0 0 96 80" width={size} aria-hidden>
+      <ellipse cx="48" cy="73" rx="36" ry="4.5" fill="#000" opacity="0.4" />
+      <path d="M8 32h80v36a5 5 0 0 1-5 5H13a5 5 0 0 1-5-5z" fill="#1a0f30" stroke={edge} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M6 22a8 8 0 0 1 8-8h68a8 8 0 0 1 8 8v10H6z" fill="#241442" stroke={edge} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M26 14v56M70 14v56" stroke={edge} strokeWidth="2.5" opacity="0.6" strokeDasharray="4 4" />
+      <rect x="38" y="25" width="20" height="18" rx="4" fill="#12081f" stroke={spark} strokeWidth="2.5" />
+      <circle cx="48" cy="33" r="3" fill={spark} />
+      <path d="M48 34v5" stroke={spark} strokeWidth="2.5" strokeLinecap="round" />
+      {[[13, 20], [83, 20], [13, 62], [83, 62]].map(([x, y]) => <rect key={x + "-" + y} x={x - 2} y={y - 2} width="4" height="4" fill={spark} />)}
     </svg>
   );
 }
@@ -113,7 +105,7 @@ export default function Library({ snap }: { snap: Snapshot }) {
         return (
           <section key={r} className="shelf">
             <div className="row between">
-              <h3 className="rar" style={{ color: RARITIES[r].color }}>{RARITIES[r].label}</h3>
+              <h3 className={"rar r-" + r}>{RARITIES[r].label}</h3>
               <span className="sub">{have}/{list.length} · +{(RARITIES[r].bonus * 100).toFixed(0)}% each</span>
             </div>
             <div className="books">
@@ -136,7 +128,7 @@ export default function Library({ snap }: { snap: Snapshot }) {
       {EVENTS.map((e) => (
         <section key={e.id} className="shelf">
           <div className="row between">
-            <h3 className="rar" style={{ color: e.color }}>{e.name}</h3>
+            <h3 className="rar r-event">{e.name}</h3>
             <span className="sub">{e.books.filter((b) => s.books[b.id]).length}/{e.books.length}</span>
           </div>
           <div className="books">

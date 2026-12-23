@@ -4,7 +4,7 @@
 
 **What it is.** A cosy idle game about reviving an abandoned library. It is quick to pick up, rewards short visits and keeps going while you are away. It also shows how a game with codes, crates, daily rewards and seasonal events can be built to run entirely in the browser, with no account and no server. Progress saves on your own device.
 
-A dark, library-themed idle game with the hooks of a Roblox "codes" game. You inherit a hundred-year-empty library: read pages, hire staff, open crates to collect books, redeem codes, and catch the seasonal festivals. It plays in your browser, has no accounts, and saves on your own device.
+A library-arcade idle game (neon-lit, with Light, Dark and High contrast themes) with the hooks of a Roblox "codes" game. You inherit a hundred-year-empty library: read pages, hire staff, open crates to collect books, redeem codes, and catch the seasonal festivals. It plays in your browser, has no accounts, and saves on your own device.
 
 ## How to play
 
@@ -54,6 +54,8 @@ The rules are plain functions with no interface code in `src/game/engine.ts`, an
 `.github/workflows/deploy.yml` runs the tests, builds, and publishes to GitHub Pages on every push to `main`. In the repository settings, set **Pages → Source** to **GitHub Actions**.
 
 ## Notes
+
+The game opens in the Light theme for everyone; the Light / Dark switch sits in the header, and High contrast and a Motion setting are in Settings. These choices are kept under their own `bookingit.theme` key, separate from the game save.
 
 Fonts are bundled, so the game makes no requests to third parties. Sound effects and ambient sound are generated in the browser. Booking It is a free fan-made game and is not affiliated with Roblox.
 

@@ -1,4 +1,4 @@
-import { fmtCountdown } from "../game/format";
+import { fmtCountdown, fmtTime } from "../game/format";
 import type { Snapshot } from "../game/store";
 import { Icon } from "./Icon";
 
@@ -7,7 +7,7 @@ export default function EventBanner({ snap, onOpen }: { snap: Snapshot; onOpen: 
   const { ev, next, now, preview } = snap;
   if (ev) {
     return (
-      <div className="banner live" style={{ "--ev": ev.def.color, "--ev-ink": ev.def.ink } as React.CSSProperties}>
+      <div className="banner live" style={{ "--ev": ev.def.color } as React.CSSProperties}>
         <span className="banner-icon"><Icon name={ev.def.icon} size={26} /></span>
         <div className="banner-text">
           <div className="banner-title">{ev.def.name} {preview && <span className="tag preview">Preview</span>}</div>
@@ -27,6 +27,21 @@ export default function EventBanner({ snap, onOpen }: { snap: Snapshot; onOpen: 
         <div className="banner-sub">{next ? `Next up: ${next.def.name} in ${fmtCountdown(next.startsAt - now)}` : "Check back soon."}</div>
       </div>
       <button className="mini" onClick={onOpen}>See the calendar</button>
+    </div>
+  );
+}
+
+/** A scrolling marquee while the hourly Reading Rush is on. The moving text is decorative; screen readers get one steady line. */
+export function RushBar({ snap }: { snap: Snapshot }) {
+  const { rush } = snap;
+  if (!rush.active) return null;
+  const line = `Reading Rush: 2x pages, ${fmtTime(rush.seconds)} left`;
+  return (
+    <div className="rushbar" role="status">
+      <span className="sr-only">Reading Rush is on: pages are doubled.</span>
+      <div className="rushbar-track" aria-hidden>
+        {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <span key={i}>{line}</span>)}
+      </div>
     </div>
   );
 }
